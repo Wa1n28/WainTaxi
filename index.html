@@ -45,6 +45,7 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .btn.full{width:100%}
 .chip{min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
 .chip.on{background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+.chip.sm{min-height:32px;padding:5px 12px;font-size:13px}
 .chip.mini{min-height:30px;padding:3px 10px;font-size:12px}
 .backup-row{flex-wrap:nowrap;gap:6px}
 .backup-row .btn,.backup-row .chip{flex:1 1 0;min-width:0;min-height:42px;padding:8px 4px;font-size:13px;white-space:nowrap}
@@ -155,7 +156,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.0</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.10</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -284,8 +285,8 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
         <button class="btn" id="btnRestore">导入恢复</button>
         <button class="chip" id="btnAutoBak">自动备份：关</button>
       </div>
-      <input type="file" id="fileIn" accept=".json,application/json" class="hide">
-      <div class="hint">数据只存在这台设备。<strong>安卓 APP</strong> 可开「自动备份」：运行时每小时备份一次，保留最近 3 天，存到手机「下载」目录；<strong>网页版不支持自动备份</strong>，请手动「导出备份」。</div>
+      <input type="file" id="fileIn" accept=".json,.zip,application/json,application/zip" class="hide">
+      <div class="hint">数据只存在这台设备。<strong>安卓 APP</strong> 可开「自动备份」：每小时打一个 zip（账本 JSON + 全部 GPS 轨迹），保留最近 3 天，存到手机「下载」目录；<strong>手动「导出备份」仍是纯 JSON</strong>（不含 GPS）。<strong>网页版不支持自动备份、也没有 GPS 数据</strong>，导入只认 JSON；若要用安卓的 zip 在网页恢复，请先自行解压、取里面的 <b>data.json</b> 导入。</div>
     </div>
     <div class="card">
       <h2>平台目录（改名 / 排序 / 启停）</h2>
@@ -321,21 +322,23 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
     </div>
     <div class="card" id="gpsCard">
       <h2>行车轨迹记录（安卓专属）</h2>
-      <div class="hint" id="gpsHint" style="margin:0 0 10px">自动记录行车位置，在「记一笔 / 统计」页广告上方显示轨迹图。数据只存本机私有目录，不联网、不上传。</div>
+      <div class="hint" id="gpsHint" style="margin:0 0 10px">自动记录行车位置，数据只存本机私有目录，不联网、不上传。记录开关与轨迹图显示开关独立，默认都关、更省电。</div>
+      <div class="trackSwitch" style="margin:0 0 8px">
+        <button class="chip" id="btnTrackShow">轨迹图显示：关</button>
+        <button class="chip" id="btnGps">轨迹记录：关</button>
+        <button class="chip" id="btnGpsPerm">定位权限引导</button>
+      </div>
+      <div class="hint" style="margin:0 0 10px">轨迹图显示只管框显不显示；轨迹记录只在安卓 APP 生效，关闭即不定位、更省电。默认都关。</div>
       <div id="gpsWebOnly" class="notice hide">轨迹记录是 <strong>安卓 APP 专属功能</strong>，网页版无法后台定位，此处只显示地图框样式。请用安卓 APP 开启。</div>
       <div id="gpsNative">
-        <div class="trackSwitch">
-          <button class="chip" id="btnGps">轨迹记录：关</button>
-          <button class="chip" id="btnGpsPerm">定位权限引导</button>
-        </div>
-        <div class="row wrap" style="margin-top:10px">
+        <div class="row wrap" style="margin-top:10px;align-items:center">
           <label class="f" style="margin:0;flex:0 0 auto">采样间隔</label>
-          <select id="gpsInterval" style="width:auto;flex:1 1 120px">
-            <option value="10">10 分钟</option>
-            <option value="15">15 分钟</option>
-            <option value="20">20 分钟</option>
-            <option value="30">30 分钟</option>
-          </select>
+          <div class="trackSwitch" id="gpsInterval">
+            <button class="chip sm" data-min="10">10 分钟</button>
+            <button class="chip sm" data-min="15">15 分钟</button>
+            <button class="chip sm" data-min="20">20 分钟</button>
+            <button class="chip sm" data-min="30">30 分钟</button>
+          </div>
         </div>
         <div class="hint" id="gpsState" style="margin:10px 0 0"></div>
         <div class="hint" style="margin:8px 0 0">为尽量记全：请到系统设置给本 APP 开 <strong>后台定位</strong>、加入 <strong>省电白名单</strong>，并从多任务里 <strong>锁定后台</strong>。国产系统会杀后台，可能丢点，属正常。</div>
@@ -789,7 +792,7 @@ function aggregate(from,to){
   r.depr=assetDeprIn(start,end);          // 本区间资产折旧（整车+随车净篮子 + 各分支，按重叠天数算）
   r.insDepr=insDeprIn(start,end);         // 本区间保险摊销（保费−退保净额，按天）
   r.assetIn=assetInflowIn(start,end);     // 本区间资产收回（仅供查看；已先抵扣篮子再摊，不单独回加）
-  r.netReal=r.net-r.insDepr-r.depr;       // 回本净利（纯利）：本区间净利 − 保险 − 资产折旧
+  r.netReal=r.net-r.insDepr-r.depr;       // 回本净利：本区间净利 − 保险 − 资产折旧
   r.balance=r.net-r.wd;                   // 经营净利减提现（对账表用，源表同口径）
   r.avgH=r.days?r.H/r.days:0;
   r.avgK=r.days?r.K/r.days:0;
@@ -1446,7 +1449,7 @@ function renderNetBox(a,from,to){
   h+='<tr><td>经营净利</td><td>'+m2(a.net)+'</td><td class="ntxt">本区间的经营净利：流水+经营收入−经营所需成本</td></tr>';
   h+='<tr><td>− 保险摊销</td><td>'+m2(a.insDepr)+'</td><td class="ntxt">本区间保险账按天摊掉的部分（保费−退保的净额）</td></tr>';
   h+='<tr><td>− 资产折旧</td><td>'+m2(a.depr)+'</td><td class="ntxt">本区间资产摊掉的部分（整车+随车净篮子 + 修缮等分支，按天）</td></tr>';
-  h+='<tr><td><strong>回本净利（纯利）</strong></td><td><strong>'+m2(a.netReal)+'</strong></td><td class="ntxt">本统计区间的纯利：干活的收入减去该摊的全部成本</td></tr>';
+  h+='<tr><td><strong>回本净利</strong></td><td><strong>'+m2(a.netReal)+'</strong></td><td class="ntxt">本统计区间的纯利：干活的收入减去该摊的全部成本</td></tr>';
   h+='</table>';
   h+='<div class="hint" style="margin-top:8px">本区间提现 = '+m2(a.wd)+' 元（本区间内各平台提现金额相加）。收回的钱先抵扣整车篮子，不再单独进这张表。</div>';
   h+=renderWdPlatformTable(from,to);
@@ -1478,12 +1481,17 @@ function renderStats(){
   $('netBox').innerHTML=renderNetBox(a,r[0],r[1]);
   var tot=Object.keys(a.pflow).reduce(function(s,k){return s+a.pflow[k]},0)||1;
   var ph='<table><tr><th>平台</th><th>流水</th><th>单量</th><th>占比</th></tr>';
-  var shown=0;
+  var rows=[];
   sv.platforms.forEach(function(p){
     var f=a.pflow[p.id]||0,o=a.porder[p.id]||0;
     if(f===0&&o===0)return;          // 区间内没有流水单量的平台不显示
-    shown++;
-    ph+='<tr><td>'+esc(p.name)+'</td><td>'+m2(f)+'</td><td>'+o+'</td><td>'+m2(f/tot*100)+'%</td></tr>';
+    rows.push({name:p.name,f:f,o:o});
+  });
+  rows.sort(function(x,y){return y.f-x.f});   // 按流水（占比）降序
+  var shown=rows.length;
+  rows.forEach(function(x){
+    var f=x.f,o=x.o;
+    ph+='<tr><td>'+esc(x.name)+'</td><td>'+m2(f)+'</td><td>'+o+'</td><td>'+m2(f/tot*100)+'%</td></tr>';
     ph+='<tr><td colspan="4" style="padding:0 4px 8px"><div class="bar"><i style="width:'+Math.max(0,Math.min(100,f/tot*100))+'%"></i></div></td></tr>';
   });
   $('monthPlatform').innerHTML=shown?ph+'</table>':'<div class="empty">本区间没有平台流水</div>';
@@ -1598,6 +1606,8 @@ function renderSet(){
   var adOn=adEnabled(), adBtn=$('btnAdToggle'), adBox=$('authorAds');
   if(adBtn){adBtn.textContent='作者广告：'+(adOn?'开':'关');adBtn.className=adOn?'chip on':'chip'}
   if(adBox)adBox.className=adOn?'':'hide';
+  var tsOn=trkShowEnabled(),tsBtn=$('btnTrackShow');
+  if(tsBtn){tsBtn.textContent='轨迹图显示：'+(tsOn?'开':'关');tsBtn.className=tsOn?'chip on':'chip'}
   $('platAdmin').innerHTML=S.platforms.map(function(p,i){
     var usedN=0;
     Object.keys(S.days||{}).forEach(function(k){
@@ -1860,42 +1870,64 @@ function bind(){
     }
     renderSet();
   };
-  $('btnRestore').onclick=function(){$('fileIn').click()};
+  $('btnRestore').onclick=function(){
+    if(window.WainTaxiBridge&&typeof window.WainTaxiBridge.pickRestore==='function'){
+      window.WainTaxiBridge.pickRestore();   // 安卓：原生选择器，可选 zip（自动解包 GPS）
+    }else{
+      $('fileIn').click();                    // 网页：只认 JSON
+    }
+  };
+  // 导入弹层抽成公共函数：网页 fileIn 与安卓原生桥（zip 解包后）共用。
+  // gpsMode 传 'merge'/'cover' 时，确认后同时把 zip 里的 GPS 按同口径落盘。
+  function showRestoreSheet(text, gpsMode){
+    var o;
+    try{o=JSON.parse(text);if(!o||(!o.days&&!o.vehicles))throw new Error('格式不对')}
+    catch(e){alert('导入失败：不是有效的备份文件');return}
+    var mask=document.createElement('div');mask.className='modal';
+    var impDays=(o.vehicles?o.vehicles.reduce(function(a,v){return a+Object.keys(v.days||{}).length},0):Object.keys(o.days||{}).length);
+    mask.innerHTML='<div class="sheet"><h3>导入方式</h3>'+
+      '<div class="warn">这份文件含 <b>'+(o.vehicles?o.vehicles.length:1)+'</b> 个账套 / <b>'+impDays+'</b> 天记录。<br>'+
+      '<b>增量合并</b>：只补进本机没有的记录，已有的不动（推荐）。<br>'+
+      '<b>全量覆盖</b>：清空当前数据，完全用这份文件替换。</div>'+
+      '<button class="btn primary full" id="impMerge">增量合并（推荐）</button>'+
+      '<button class="btn full" id="impOverwrite" style="margin-top:8px">全量覆盖</button>'+
+      '<button class="btn ghost full" id="impCancel" style="margin-top:8px">取消</button></div>';
+    document.body.appendChild(mask);
+    function close(){mask.remove()}
+    mask.onclick=function(e){if(e.target===mask)close()};
+    $('impCancel').onclick=close;
+    function applyGps(mode){
+      if(gpsMode&&window.WainTaxiBridge&&typeof window.WainTaxiBridge.restoreGps==='function'){
+        try{var g=window.WainTaxiBridge.restoreGps(mode);if(g)toast(g)}catch(e){toast('GPS 恢复失败：'+e.message)}
+      }
+    }
+    $('impOverwrite').onclick=function(){
+      if(!confirm('确定全量覆盖？当前数据会被这份文件完全替换，先导出备份更保险。'))return;
+      try{
+        S=norm(o);viewId='';listPage=1;save();close();renderAll();
+        applyGps('cover');
+        alert('已全量恢复：'+S.vehicles.length+' 个账套，'+Object.keys(S.days).length+' 天记录');
+      }catch(e){alert('导入失败：'+e.message)}
+    };
+    $('impMerge').onclick=function(){
+      try{
+        var st=mergeImport(o);viewId='';save();close();renderAll();
+        applyGps('merge');
+        alert('增量合并完成：\n新增账套 '+st.newVeh+' 个\n新增 '+st.newDays+' 天\n新增 '+st.newRec+' 条记录\n跳过重复 '+st.dup+' 条');
+      }catch(e){alert('合并失败：'+e.message)}
+    };
+  }
+  // 安卓原生解包后回调：hasGps 表示 zip 里带了轨迹，两个按钮都按同口径恢复 GPS。
+  window.__wainRestoreBridge=function(hasGps){
+    var t=window.WainTaxiBridge&&typeof window.WainTaxiBridge.takeRestoreJson==='function'?window.WainTaxiBridge.takeRestoreJson():'';
+    if(!t){alert('没读到备份数据');return}
+    showRestoreSheet(t,hasGps?'zip':'');
+  };
   $('fileIn').onchange=function(){
     var f=this.files&&this.files[0];if(!f)return;
+    if(/\.zip$/i.test(f.name)){alert('网页版不能直接导入 zip。请解压后把里面的 data.json 再导入（GPS 对网页没用）。');this.value='';return}
     var r=new FileReader();
-    r.onload=function(){
-      var o;
-      try{o=JSON.parse(r.result);if(!o||(!o.days&&!o.vehicles))throw new Error('格式不对')}
-      catch(e){alert('导入失败：不是有效的备份文件');return}
-      // 模式选择弹层：默认增量合并
-      var mask=document.createElement('div');mask.className='modal';
-      var impDays=(o.vehicles?o.vehicles.reduce(function(a,v){return a+Object.keys(v.days||{}).length},0):Object.keys(o.days||{}).length);
-      mask.innerHTML='<div class="sheet"><h3>导入方式</h3>'+
-        '<div class="warn">这份文件含 <b>'+(o.vehicles?o.vehicles.length:1)+'</b> 个账套 / <b>'+impDays+'</b> 天记录。<br>'+
-        '<b>增量合并</b>：只补进本机没有的记录，已有的不动（推荐）。<br>'+
-        '<b>全量覆盖</b>：清空当前数据，完全用这份文件替换。</div>'+
-        '<button class="btn primary full" id="impMerge">增量合并（推荐）</button>'+
-        '<button class="btn full" id="impOverwrite" style="margin-top:8px">全量覆盖</button>'+
-        '<button class="btn ghost full" id="impCancel" style="margin-top:8px">取消</button></div>';
-      document.body.appendChild(mask);
-      function close(){mask.remove()}
-      mask.onclick=function(e){if(e.target===mask)close()};
-      $('impCancel').onclick=close;
-      $('impOverwrite').onclick=function(){
-        if(!confirm('确定全量覆盖？当前数据会被这份文件完全替换，先导出备份更保险。'))return;
-        try{
-          S=norm(o);viewId='';listPage=1;save();close();renderAll();
-          alert('已全量恢复：'+S.vehicles.length+' 个账套，'+Object.keys(S.days).length+' 天记录');
-        }catch(e){alert('导入失败：'+e.message)}
-      };
-      $('impMerge').onclick=function(){
-        try{
-          var st=mergeImport(o);viewId='';save();close();renderAll();
-          alert('增量合并完成：\n新增账套 '+st.newVeh+' 个\n新增 '+st.newDays+' 天\n新增 '+st.newRec+' 条记录\n跳过重复 '+st.dup+' 条');
-        }catch(e){alert('合并失败：'+e.message)}
-      };
-    };
+    r.onload=function(){showRestoreSheet(r.result,'')};
     r.readAsText(f,'utf-8');this.value='';
   };
   $('btnAddPlat').onclick=function(){
@@ -1929,17 +1961,24 @@ function bind(){
     if(!confirm('再确认一次：建议先导出备份。真的清空？'))return;
     S=bindMirror(freshState());viewId='';listPage=1;save();renderAll();
   };
-  // v8.0 轨迹
+  // v8.2 轨迹图显示开关 + v8.0 轨迹记录
+  if($('btnTrackShow'))$('btnTrackShow').onclick=function(){
+    var on=!trkShowEnabled();trkShowSet(on);trkDraw();
+    this.textContent='轨迹图显示：'+(on?'开':'关');this.className=on?'chip on':'chip';
+    toast('轨迹图显示已'+(on?'打开':'关闭'));
+  };
   if($('btnGps'))$('btnGps').onclick=function(){var c=trkCfg();if(c.on)trkStop();else trkStart()};
   if($('btnGpsPerm'))$('btnGpsPerm').onclick=function(){
     if(!TRK_NAV){alert('这是安卓 APP 专属功能，网页版无法设置定位权限');return}
     trkCall('openPerm');toast('请在系统设置里开「仅使用期间允许」+ 后台定位');
   };
-  if($('gpsInterval'))$('gpsInterval').onchange=function(){
-    var c=trkCfg();c.interval=parseInt(this.value,10)||10;trkSave(c);
+  if($('gpsInterval'))$('gpsInterval').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('[data-min]'):null;
+    if(!b)return;
+    var c=trkCfg();c.interval=parseInt(b.getAttribute('data-min'),10)||10;trkSave(c);
     if(c.on){trkCall('start',c.interval,trkVehicleId());toast('采样间隔已改为 '+c.interval+' 分钟')}
     trkSyncUI();
-  };
+  });
 }
 // 二维码点击放大，再点击消失
 (function(){
@@ -1955,8 +1994,21 @@ function bind(){
 /* ===== v8.0 行车轨迹（安卓专属）=====
    原生桥 window.WainTrackBridge 仅在 APK 内注入；网页端只显示地图框样式 + 专属提示。 */
 var TRK_KEY='__wt_track_cfg';   // {on,interval} 页面侧镜像，实际采样在原生层
+var TRK_SHOW_KEY='__wt_track_show'; // 轨迹图显示开关：默认关
 var TRK_NAV=!!(window.WainTrackBridge);
 var trkPts=[],trkTimer=null;
+function trkShowEnabled(){
+  var v=false;
+  try{var s=localStorage.getItem(TRK_SHOW_KEY);if(s!==null)v=(s==='1')}catch(e){}
+  return v;                       // 无记录=关
+}
+function trkShowSet(on){
+  try{localStorage.setItem(TRK_SHOW_KEY,on?'1':'0')}catch(e){}
+}
+function trkTab(){
+  var b=document.querySelector('nav button.on');
+  return (b&&b.getAttribute)?b.getAttribute('data-tab'):'add';
+}
 function trkCfg(){
   var c={on:false,interval:10};
   try{var s=localStorage.getItem(TRK_KEY);if(s){var o=JSON.parse(s);c.on=!!o.on;c.interval=o.interval||10}}catch(e){}
@@ -1970,14 +2022,33 @@ function trkCall(fn){
 function trkVehicleId(){var v=V();return (v&&v.id)||'default'}
 // 周期范围：记一笔页=当天(curDate)；统计页=当前报告周期；其他页=当天
 function trkRange(){
-  var tab=(document.querySelector('nav button.on')||{}).getAttribute?document.querySelector('nav button.on').getAttribute('data-tab'):'add';
-  if(tab==='stats')return currentRange();
+  if(trkTab()==='stats')return currentRange();
   return [curDate,curDate];
 }
 function trkScopeText(r){
-  var tab=(document.querySelector('nav button.on')||{}).getAttribute?document.querySelector('nav button.on').getAttribute('data-tab'):'add';
-  if(tab==='stats')return '· '+(reportMode==='life'?'车辆全程':(r[0]==='0000-01-01'?'全部':r[0]+' 至 '+(r[1]==='9999-12-31'?'今':r[1])));
+  if(trkTab()==='stats')return '· '+(reportMode==='life'?'车辆全程':(r[0]==='0000-01-01'?'全部':r[0]+' 至 '+(r[1]==='9999-12-31'?'今':r[1])));
   return '· '+curDate;
+}
+// 周期内的工作时段窗口 [[startMs,endMs],...]；跨午夜 end<start 加一天。无时段返回 []
+function trkWorkWindows(r){
+  var v=statV(),days=(v&&v.days)||{},wins=[];
+  Object.keys(days).forEach(function(ds){
+    if(ds<r[0]||ds>r[1])return;
+    var sh=days[ds].shifts||[];
+    sh.forEach(function(s){
+      if(!s.start||!s.end)return;
+      var a=s.start.split(':'),b=s.end.split(':');
+      var m1=num(a[0])*60+num(a[1]),m2=num(b[0])*60+num(b[1]);
+      if(m2<m1)m2+=1440;
+      var base=new Date(ds+'T00:00:00').getTime();
+      wins.push([base+m1*60000,base+m2*60000]);
+    });
+  });
+  return wins;
+}
+function trkInWork(t,wins){
+  for(var i=0;i<wins.length;i++)if(t>=wins[i][0]&&t<=wins[i][1])return true;
+  return false;
 }
 // WGS84 经纬度 → canvas 像素。bounds=[minLng,minLat,maxLng,maxLat]；做到"点位自动框缩放"
 function trkProject(lng,lat,b,W,H,pad){
@@ -1988,8 +2059,13 @@ function trkProject(lng,lat,b,W,H,pad){
   return [W/2+(lng-cx)*s, H/2-(lat-cy)*s, s];
 }
 function trkDraw(){
-  var cv=$('trackCanvas'),tip=$('trackTip');
+  var cv=$('trackCanvas'),tip=$('trackTip'),card=$('trackCard');
   if(!cv)return;
+  var tab=trkTab();
+  var allowed=(tab==='add'||tab==='stats');         // 只在记一笔/统计页显示
+  var show=trkShowEnabled()&&allowed;
+  if(card)card.className=show?'card':'card hide';   // 开关关 或 非指定页 → 整个框隐藏
+  if(!show)return;
   var W=cv.clientWidth||340,H=cv.clientHeight||340,dpr=window.devicePixelRatio||1;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -2006,10 +2082,90 @@ function trkDraw(){
     return;
   }
   var r=trkRange();
-  var pts=trkPts.filter(function(p){var d=new Date(p[0]);var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());return ds>=r[0]&&ds<=r[1]});
+  var wins=trkWorkWindows(r);
+  // 底图绘制器：b=视野，drawDots=是否画轨迹点
+  function paintMap(b,pts,drawDots){
+    // 省界轮廓
+    if(window.WT_MAP&&WT_MAP.rings){
+      g.strokeStyle=line;g.lineWidth=1;g.beginPath();
+      WT_MAP.rings.forEach(function(rg){
+        for(var i=0;i<rg.length;i++){
+          var q=trkProject(rg[i][0],rg[i][1],b,W,H,14);
+          if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);
+        }
+      });
+      g.stroke();
+    }
+    // 视野中心最近的城市
+    var labels=[],cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,spanDeg=Math.max(b[2]-b[0],b[3]-b[1]);
+    var nearCity=null;
+    if(window.WT_MAP){
+      var towns=WT_MAP.towns||[];
+      if(spanDeg<1.2)towns.forEach(function(c){var d=(c[0]-cx)*(c[0]-cx)+(c[1]-cy)*(c[1]-cy);if(!nearCity||d<nearCity[0])nearCity=[d,c]});
+    }
+    // 市区级视野(span<0.6) + 视野中心落在某城范围 → 画该城区界（淡色）
+    if(spanDeg<0.6&&window.WT_MAP&&WT_MAP.districts&&WT_MAP.cityBox){
+      var key=null,bestArea=1e18;
+      Object.keys(WT_MAP.cityBox).forEach(function(k){
+        var bx=WT_MAP.cityBox[k];
+        if(cx<bx[0]||cx>bx[2]||cy<bx[1]||cy>bx[3])return;
+        var area=(bx[2]-bx[0])*(bx[3]-bx[1]);
+        if(area<bestArea){bestArea=area;key=k}              // 框最小的城市最精确
+      });
+      var drings=key?WT_MAP.districts[key]:null;
+      if(drings){
+        g.strokeStyle=dark?'#4a5e50':'#b9c9bb';g.lineWidth=0.9;g.setLineDash([3,2]);g.beginPath();
+        drings.forEach(function(rg){
+          for(var i=0;i<rg.length;i++){
+            var q=trkProject(rg[i][0],rg[i][1],b,W,H,14);
+            if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);
+          }
+        });
+        g.stroke();g.setLineDash([]);
+      }
+    }
+    // 城市标注：优先视野内；若一个都没有，强制标最近的城市（避免小范围一片空白）
+    if(window.WT_MAP){
+      var towns2=WT_MAP.towns||[],src=spanDeg<1.2?towns2:(WT_MAP.cities||towns2);
+      src.forEach(function(c){
+        if(c[0]>=b[0]&&c[0]<=b[2]&&c[1]>=b[1]&&c[1]<=b[3])labels.push(c);
+      });
+      if(!labels.length&&towns2.length){          // 视野内无城市 → 取最近的1个
+        var best=null,bd=1e18;
+        towns2.forEach(function(c){var d=(c[0]-cx)*(c[0]-cx)+(c[1]-cy)*(c[1]-cy);if(d<bd){bd=d;best=c}});
+        if(best)labels.push(best);
+      }
+    }
+    g.fillStyle=cityC;g.font='11px -apple-system,sans-serif';g.textAlign='center';
+    labels.slice(0,12).forEach(function(c){
+      var q=trkProject(c[0],c[1],b,W,H,14);
+      if(q[0]<0||q[0]>W||q[1]<0||q[1]>H)return;   // 强制标的最近城市可能落在视野外，跳过
+      g.beginPath();g.arc(q[0],q[1],2.5,0,7);g.fill();
+      g.fillText(c[2],q[0],q[1]-6);
+    });
+    if(!drawDots)return;
+    // 轨迹连线 + 点
+    g.strokeStyle=routeC;g.lineWidth=1.6;g.beginPath();
+    pts.forEach(function(p,i){var q=trkProject(p[1],p[2],b,W,H,14);if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1])});
+    g.stroke();
+    g.fillStyle=dotC;
+    pts.forEach(function(p){var q=trkProject(p[1],p[2],b,W,H,14);g.beginPath();g.arc(q[0],q[1],2.1,0,7);g.fill()});
+  }
+  // 无工作时段 → 画全国地图 + 提示（点位仍显示排障，但不按工作筛选）
+  if(!wins.length){
+    paintMap([73,18,135,54],[],false);
+    tip.innerHTML='<b>当前没有工作时段</b><span>到「记一笔」录入出车/收车时段后，这里会按工作时段显示轨迹<br>记录状态见「设置 → 行车轨迹记录」</span>';
+    $('trackMeta').textContent='无工作时段 · '+(r[0]==='0000-01-01'?'全部':r[0]+(r[1]!=='9999-12-31'?'~'+r[1]:'~今'));
+    $('trackScope').textContent=trkScopeText(r);
+    return;
+  }
+  // 只保留落在工作时段内的点
+  var pts=trkPts.filter(function(p){return trkInWork(p[0],wins)});
   if(!pts.length){
-    tip.innerHTML='<b>本周期暂无轨迹</b><span>到「设置 → 行车轨迹记录」开启<br>采样间隔默认 10 分钟</span>';
-    $('trackMeta').textContent='0 个点';
+    paintMap([73,18,135,54],[],false);
+    tip.innerHTML='<b>工作时段内暂无轨迹</b><span>该周期有 '+wins.length+' 段工作时段，但这些时段内没有定位点<br>检查「设置 → 行车轨迹记录」是否运行中</span>';
+    $('trackMeta').textContent='0 个点 · '+wins.length+' 段工作时段';
+    $('trackScope').textContent=trkScopeText(r);
     return;
   }
   // 视野：全部点 + 少量边距；单日只跑朝阳海淀时自动放大
@@ -2017,39 +2173,8 @@ function trkDraw(){
   pts.forEach(function(p){if(p[1]<minLng)minLng=p[1];if(p[1]>maxLng)maxLng=p[1];if(p[2]<minLat)minLat=p[2];if(p[2]>maxLat)maxLat=p[2]});
   var span=Math.max(maxLng-minLng,maxLat-minLat),marg=Math.max(0.004,span*0.18),mx=0.006;
   var b=[minLng-marg-mx,minLat-marg,maxLng+marg+mx,maxLat+marg];
-  // 画省界轮廓（全国矢量，按同一投影；视野放大后越界的线自动裁掉）
-  if(window.WT_MAP&&WT_MAP.rings){
-    g.strokeStyle=line;g.lineWidth=1;g.beginPath();
-    WT_MAP.rings.forEach(function(rg){
-      for(var i=0;i<rg.length;i++){
-        var q=trkProject(rg[i][0],rg[i][1],b,W,H,14);
-        if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);
-      }
-    });
-    g.stroke();
-  }
-  // 城市/区县标注：只标视野内的，缩放大时显示区县、缩小时显示城市
-  var labels=[];
-  if(window.WT_MAP){
-    var spanDeg=Math.max(b[2]-b[0],b[3]-b[1]);
-    var src=spanDeg<0.6?(WT_MAP.bj||[]):(WT_MAP.cities||[]);
-    src.forEach(function(c){
-      if(c[0]>=b[0]&&c[0]<=b[2]&&c[1]>=b[1]&&c[1]<=b[3])labels.push(c);
-    });
-  }
-  g.fillStyle=cityC;g.font='11px -apple-system,sans-serif';g.textAlign='center';
-  labels.slice(0,12).forEach(function(c){
-    var q=trkProject(c[0],c[1],b,W,H,14);
-    g.beginPath();g.arc(q[0],q[1],2.5,0,7);g.fill();
-    g.fillText(c[2],q[0],q[1]-6);
-  });
-  // 轨迹连线 + 点
-  g.strokeStyle=routeC;g.lineWidth=1.6;g.beginPath();
-  pts.forEach(function(p,i){var q=trkProject(p[1],p[2],b,W,H,14);if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1])});
-  g.stroke();
-  g.fillStyle=dotC;
-  pts.forEach(function(p){var q=trkProject(p[1],p[2],b,W,H,14);g.beginPath();g.arc(q[0],q[1],2.1,0,7);g.fill()});
-  $('trackMeta').textContent=pts.length+' 个点 · '+r[0]+(r[1]!=='9999-12-31'?'~'+r[1]:'~今');
+  paintMap(b,pts,true);
+  $('trackMeta').textContent=pts.length+' 个点 · '+wins.length+' 段工作时段 · '+r[0]+(r[1]!=='9999-12-31'?'~'+r[1]:'~今');
   $('trackScope').textContent=trkScopeText(r);
 }
 function trkRefresh(){
@@ -2062,16 +2187,20 @@ function trkSyncUI(){
   var c=trkCfg(),btn=$('btnGps'),iv=$('gpsInterval'),st=$('gpsState');
   if(!TRK_NAV){
     $('gpsWebOnly').className='notice';$('gpsNative').style.display='none';
-    btn=null;return;
+    if(btn)btn.className='chip hide';                    // 网页端隐藏"轨迹记录"
+    var perm=$('btnGpsPerm');if(perm)perm.className='chip hide'; // 与"定位权限引导"
+    btn=null;return;                                    // "轨迹图显示"保留
   }
   $('gpsWebOnly').className='notice hide';$('gpsNative').style.display='';
   if(btn){btn.textContent='轨迹记录：'+(c.on?'开':'关');btn.className='chip'+(c.on?' on':'')}
-  if(iv)iv.value=String(c.interval);
+  if(iv)Array.prototype.forEach.call(iv.querySelectorAll('[data-min]'),function(b){
+    b.className='chip sm'+(parseInt(b.getAttribute('data-min'),10)===c.interval?' on':'');
+  });
   var stat=null;try{stat=JSON.parse(trkCall('status')||'{}')}catch(e){}
   if(st)st.innerHTML='当前状态：<strong>'+(stat.on?'运行中':'未开启')+'</strong> · 采样 '+(stat.interval||c.interval)+' 分钟 · 本机已存 '+(stat.count||0)+' 点'+(stat.perm?'':' · <span style="color:var(--danger)">定位权限未授予</span>');
 }
 function trkStart(){
-  var c=trkCfg(),iv=parseInt($('gpsInterval').value,10)||10;
+  var c=trkCfg(),iv=c.interval||10;
   c.on=true;c.interval=iv;trkSave(c);
   trkCall('start',iv,trkVehicleId());
   trkSyncUI();toast('轨迹记录已开启（'+iv+' 分钟采样）');
