@@ -1,4 +1,4 @@
-var CACHE = 'waintaxi-v7.19';
+var CACHE = 'waintaxi-v7.23';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './0-B站.png', './0-抖音.png', './0-视频号.png', './0-小红书.png'];
 
 self.addEventListener('install', function (e) {

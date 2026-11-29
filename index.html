@@ -14,13 +14,16 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:80px;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:480px;margin:0 auto;padding:12px 12px 24px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px 12px}
+.top{display:flex;flex-direction:column;gap:1px;padding:6px 2px 12px}
+.top-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .top h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.5px}
 .top h1 .ver{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:6px;vertical-align:middle}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(10px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;white-space:normal;line-height:1.5}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .top .sub{font-size:12px;color:var(--muted)}
 .top .sign{font-size:11px;color:var(--muted);text-align:right;line-height:1.5;white-space:nowrap}
+.top .sign .apklink{display:inline-block;margin-right:10ch;color:var(--blue);text-decoration:none}
+.top .sign .apklink:hover{text-decoration:underline}
 .notice{background:#FFF6E5;color:#7a5210;border:1px solid #f0d9a8;border-radius:var(--r);padding:10px 12px;font-size:13px;margin-bottom:12px;cursor:pointer}
 .notice.bad{background:#FCEBEB;color:#8f2626;border-color:#f0b9b9}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
@@ -143,8 +146,8 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div><h1>WainTaxi<span class="ver">v7.19</span></h1><div class="sub">网约车也是生意，就得有账</div></div>
-    <div class="sign">闲驰京尘支架人<br>@Wa1n28</div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v7.23</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
 
@@ -307,8 +310,14 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
       <div class="hint" id="storageState" style="margin:0 0 12px"></div>
       <button class="btn danger full" id="btnClear">清空全部数据</button>
     </div>
+    <div class="card">
+      <h2>作者广告</h2>
+      <button class="chip" id="btnAdToggle">作者广告：开</button>
+      <div class="hint" style="margin:8px 0 0">为了避免您忘了我，这开关从您关闭之后，每 7 天会自动打开一次，请您谅解。</div>
+    </div>
   </section>
 
+  <div id="authorAds">
   <div class="qr-grid">
     <div class="qr-cell"><img src="0-B站.png" alt="B站二维码" data-qr="1"><div class="pname">B站</div></div>
     <div class="qr-cell"><img src="0-抖音.png" alt="抖音二维码" data-qr="1"><div class="pname">抖音</div></div>
@@ -316,6 +325,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
     <div class="qr-cell"><img src="0-小红书.png" alt="小红书二维码" data-qr="1"><div class="pname">小红书</div></div>
   </div>
   <div class="footer-cap">扫码关注 · 支持作者</div>
+  </div>
 
 </div>
 
@@ -331,6 +341,20 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 
 <script>
 var KEY='waintaxi.v2';
+// 作者广告开关：关闭时记录时间戳，7天后自动恢复显示（不随账套清空，不联网）
+var AD_OFF_KEY='__wt_ad_off_at', AD_RESET_MS=7*24*60*60*1000;
+var adOffAtMem=0; // 内存兜底：预览沙箱等 localStorage 不可用时，本次会话仍生效
+function adEnabled(){
+  var t=adOffAtMem;
+  try{var s=localStorage.getItem(AD_OFF_KEY);if(s)t=parseInt(s,10)||0}catch(e){}
+  if(t && Date.now()-t>=AD_RESET_MS){t=0;try{localStorage.removeItem(AD_OFF_KEY)}catch(e){}}
+  adOffAtMem=t;
+  return !t;
+}
+function adSet(off){
+  adOffAtMem=off?Date.now():0;
+  try{if(off)localStorage.setItem(AD_OFF_KEY,String(adOffAtMem));else localStorage.removeItem(AD_OFF_KEY)}catch(e){}
+}
 var DEF_PLAT=[{id:'p1',name:'滴滴',on:true}];
 var DEF_COST=['停车','充电','高速','罚款','电费','电话费','保养','其他'];
 var DEF_INCOME=['赔款','退款','补贴','其他收入'];
@@ -1534,6 +1558,9 @@ function renderSet(){
   $('backupState').innerHTML=n===null?'<strong>还没有备份过。</strong>建议现在就导出一次。':('上次备份：'+String(S.lastBackup).slice(0,10)+'（'+n+' 天前）'+(n>=7?' · <strong style="color:var(--danger)">该备份了</strong>':''));
   var ab=$('btnAutoBak');
   if(ab){ab.textContent='自动备份：'+(S.autoBackup?'开':'关');ab.className=S.autoBackup?'chip on':'chip'}
+  var adOn=adEnabled(), adBtn=$('btnAdToggle'), adBox=$('authorAds');
+  if(adBtn){adBtn.textContent='作者广告：'+(adOn?'开':'关');adBtn.className=adOn?'chip on':'chip'}
+  if(adBox)adBox.className=adOn?'':'hide';
   $('platAdmin').innerHTML=S.platforms.map(function(p,i){
     var usedN=0;
     Object.keys(S.days||{}).forEach(function(k){
@@ -1782,6 +1809,16 @@ function bind(){
     }
     S.autoBackup=!S.autoBackup;save();renderSet();
     toast(S.autoBackup?'已开启自动备份':'已关闭自动备份');
+  };
+  $('btnAdToggle').onclick=function(){
+    if(adEnabled()){
+      adSet(true);
+      toast('已关闭作者广告，7 天后自动恢复');
+    }else{
+      adSet(false);
+      toast('已显示作者广告');
+    }
+    renderSet();
   };
   $('btnRestore').onclick=function(){$('fileIn').click()};
   $('fileIn').onchange=function(){
