@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system
 .top-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .top h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.5px}
 .top h1 .ver{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:6px;vertical-align:middle}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(10px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;white-space:normal;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(10px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;white-space:pre-line;line-height:1.5}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .top .sub{font-size:12px;color:var(--muted)}
 .top .sign{font-size:11px;color:var(--muted);text-align:right;line-height:1.5;white-space:nowrap}
@@ -156,7 +156,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.10</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.12</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -1775,11 +1775,11 @@ function backup(){
     alert('备份文件：'+name+'\n到浏览器「下载」里找。');
   }else alert('这个浏览器不允许直接下载，请改用网址打开后再导出。');
 }
-function toast(msg){
+function toast(msg,ms){
   var t=document.getElementById('toast');
   if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}
   t.textContent=msg;t.className='on';
-  clearTimeout(toast._tm);toast._tm=setTimeout(function(){t.className=''},2200);
+  clearTimeout(toast._tm);toast._tm=setTimeout(function(){t.className=''},ms||2200);
 }
 // 打卡：时间写入当天数据的 clock 字段并立即存到本地，切后台/杀进程/关 App 都不丢。
 var CLOCK_TIPS={start:'已出车',end:'已收车'};
@@ -1882,7 +1882,7 @@ function bind(){
   function showRestoreSheet(text, gpsMode){
     var o;
     try{o=JSON.parse(text);if(!o||(!o.days&&!o.vehicles))throw new Error('格式不对')}
-    catch(e){alert('导入失败：不是有效的备份文件');return}
+    catch(e){toast('导入失败：不是有效的备份文件',6000);return}
     var mask=document.createElement('div');mask.className='modal';
     var impDays=(o.vehicles?o.vehicles.reduce(function(a,v){return a+Object.keys(v.days||{}).length},0):Object.keys(o.days||{}).length);
     mask.innerHTML='<div class="sheet"><h3>导入方式</h3>'+
@@ -1896,25 +1896,28 @@ function bind(){
     function close(){mask.remove()}
     mask.onclick=function(e){if(e.target===mask)close()};
     $('impCancel').onclick=close;
-    function applyGps(mode){
+    // GPS 恢复结果作为文案返回，与账本结果拼到同一条 toast（不再弹 alert）。
+    function gpsText(mode){
       if(gpsMode&&window.WainTaxiBridge&&typeof window.WainTaxiBridge.restoreGps==='function'){
-        try{var g=window.WainTaxiBridge.restoreGps(mode);if(g)toast(g)}catch(e){toast('GPS 恢复失败：'+e.message)}
+        try{return window.WainTaxiBridge.restoreGps(mode)||'（无 GPS 数据）'}
+        catch(e){return 'GPS 恢复失败：'+e.message}
       }
+      return '';
     }
     $('impOverwrite').onclick=function(){
       if(!confirm('确定全量覆盖？当前数据会被这份文件完全替换，先导出备份更保险。'))return;
       try{
         S=norm(o);viewId='';listPage=1;save();close();renderAll();
-        applyGps('cover');
-        alert('已全量恢复：'+S.vehicles.length+' 个账套，'+Object.keys(S.days).length+' 天记录');
-      }catch(e){alert('导入失败：'+e.message)}
+        var g=gpsText('cover');
+        toast('已全量恢复：'+S.vehicles.length+' 个账套，'+Object.keys(S.days).length+' 天记录'+(g?'\n'+g:''),6000);
+      }catch(e){toast('导入失败：'+e.message,6000)}
     };
     $('impMerge').onclick=function(){
       try{
         var st=mergeImport(o);viewId='';save();close();renderAll();
-        applyGps('merge');
-        alert('增量合并完成：\n新增账套 '+st.newVeh+' 个\n新增 '+st.newDays+' 天\n新增 '+st.newRec+' 条记录\n跳过重复 '+st.dup+' 条');
-      }catch(e){alert('合并失败：'+e.message)}
+        var g=gpsText('merge');
+        toast('增量合并完成：\n新增账套 '+st.newVeh+' 个\n新增 '+st.newDays+' 天\n新增 '+st.newRec+' 条记录\n跳过重复 '+st.dup+' 条'+(g?'\n'+g:''),6000);
+      }catch(e){toast('合并失败：'+e.message,6000)}
     };
   }
   // 安卓原生解包后回调：hasGps 表示 zip 里带了轨迹，两个按钮都按同口径恢复 GPS。
