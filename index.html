@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0F6E56">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>WainTaxi</title>
+<script src="mapdata.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -140,13 +141,21 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 #qrLightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9998;padding:20px;cursor:zoom-out}
 #qrLightbox.on{display:flex}
 #qrLightbox img{width:min(80vw,80vh);height:min(80vw,80vh);object-fit:contain;background:#ededed;border-radius:12px;padding:10px;box-sizing:border-box}
+/* GPS 轨迹（v8.0 安卓专属）：广告上方的 1:1 地图框 */
+.trackWrap{position:relative;width:100%;aspect-ratio:1/1;background:var(--bg);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.trackWrap canvas{display:block;width:100%;height:100%}
+.trackTip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;padding:20px;color:var(--muted);font-size:13px;line-height:1.6}
+.trackTip b{color:var(--text);font-size:14px}
+.trackLegend{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-top:6px}
+.trackSwitch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.trackSwitch .chip{min-height:36px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v7.23</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.0</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -310,12 +319,40 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
       <div class="hint" id="storageState" style="margin:0 0 12px"></div>
       <button class="btn danger full" id="btnClear">清空全部数据</button>
     </div>
+    <div class="card" id="gpsCard">
+      <h2>行车轨迹记录（安卓专属）</h2>
+      <div class="hint" id="gpsHint" style="margin:0 0 10px">自动记录行车位置，在「记一笔 / 统计」页广告上方显示轨迹图。数据只存本机私有目录，不联网、不上传。</div>
+      <div id="gpsWebOnly" class="notice hide">轨迹记录是 <strong>安卓 APP 专属功能</strong>，网页版无法后台定位，此处只显示地图框样式。请用安卓 APP 开启。</div>
+      <div id="gpsNative">
+        <div class="trackSwitch">
+          <button class="chip" id="btnGps">轨迹记录：关</button>
+          <button class="chip" id="btnGpsPerm">定位权限引导</button>
+        </div>
+        <div class="row wrap" style="margin-top:10px">
+          <label class="f" style="margin:0;flex:0 0 auto">采样间隔</label>
+          <select id="gpsInterval" style="width:auto;flex:1 1 120px">
+            <option value="10">10 分钟</option>
+            <option value="15">15 分钟</option>
+            <option value="20">20 分钟</option>
+            <option value="30">30 分钟</option>
+          </select>
+        </div>
+        <div class="hint" id="gpsState" style="margin:10px 0 0"></div>
+        <div class="hint" style="margin:8px 0 0">为尽量记全：请到系统设置给本 APP 开 <strong>后台定位</strong>、加入 <strong>省电白名单</strong>，并从多任务里 <strong>锁定后台</strong>。国产系统会杀后台，可能丢点，属正常。</div>
+      </div>
+    </div>
     <div class="card">
       <h2>作者广告</h2>
       <button class="chip" id="btnAdToggle">作者广告：开</button>
       <div class="hint" style="margin:8px 0 0">为了避免您忘了我，这开关从您关闭之后，每 7 天会自动打开一次，请您谅解。</div>
     </div>
   </section>
+
+  <div class="card" id="trackCard">
+    <h2>行车轨迹 <span id="trackScope" style="font-weight:400"></span></h2>
+    <div class="trackWrap"><canvas id="trackCanvas"></canvas><div class="trackTip" id="trackTip"></div></div>
+    <div class="trackLegend"><span id="trackMeta">—</span><span>蓝点=记录位置 · 线=行进方向</span></div>
+  </div>
 
   <div id="authorAds">
   <div class="qr-grid">
@@ -1625,12 +1662,15 @@ function renderAll(){
   $('noVehBar').className=noVeh?'notice bad':'notice bad hide';
   renderNotice();renderDate();renderClock();renderShifts();renderFlowPlatforms();renderCostTypes();renderSummary();
   renderList();renderListVehicles();renderAssetTab();renderStats();renderSet();applyReadOnly();
+  if(typeof trkRefresh==='function')trkRefresh();
+  if(typeof trkSyncUI==='function')trkSyncUI();
 }
 function scrollSum(){var el=document.getElementById('sumCard');if(el)el.scrollIntoView({block:'start'})}
 function showTab(t){
   ['add','list','asset','stats','set'].forEach(function(k){$('tab-'+k).className=k===t?'':'hide'});
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.className=b.getAttribute('data-tab')===t?'on':''});
   window.scrollTo(0,0);
+  if(typeof trkDraw==='function')trkDraw();
 }
 function download(name,text,mime){
   try{
@@ -1800,7 +1840,7 @@ function bind(){
   $('btnCost').onclick=addEntry;
   $('cAmount').onkeydown=function(e){if(e.key==='Enter')addEntry()};
   Array.prototype.forEach.call($('repModes').querySelectorAll('[data-mode]'),function(b){
-    b.onclick=function(){reportMode=b.getAttribute('data-mode');renderStats()};
+    b.onclick=function(){reportMode=b.getAttribute('data-mode');renderStats();if(typeof trkDraw==='function')trkDraw()};
   });
   $('btnBackup').onclick=backup;
   $('btnAutoBak').onclick=function(){
@@ -1889,6 +1929,17 @@ function bind(){
     if(!confirm('再确认一次：建议先导出备份。真的清空？'))return;
     S=bindMirror(freshState());viewId='';listPage=1;save();renderAll();
   };
+  // v8.0 轨迹
+  if($('btnGps'))$('btnGps').onclick=function(){var c=trkCfg();if(c.on)trkStop();else trkStart()};
+  if($('btnGpsPerm'))$('btnGpsPerm').onclick=function(){
+    if(!TRK_NAV){alert('这是安卓 APP 专属功能，网页版无法设置定位权限');return}
+    trkCall('openPerm');toast('请在系统设置里开「仅使用期间允许」+ 后台定位');
+  };
+  if($('gpsInterval'))$('gpsInterval').onchange=function(){
+    var c=trkCfg();c.interval=parseInt(this.value,10)||10;trkSave(c);
+    if(c.on){trkCall('start',c.interval,trkVehicleId());toast('采样间隔已改为 '+c.interval+' 分钟')}
+    trkSyncUI();
+  };
 }
 // 二维码点击放大，再点击消失
 (function(){
@@ -1901,11 +1952,154 @@ function bind(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape')box.classList.remove('on');});
 })();
 
+/* ===== v8.0 行车轨迹（安卓专属）=====
+   原生桥 window.WainTrackBridge 仅在 APK 内注入；网页端只显示地图框样式 + 专属提示。 */
+var TRK_KEY='__wt_track_cfg';   // {on,interval} 页面侧镜像，实际采样在原生层
+var TRK_NAV=!!(window.WainTrackBridge);
+var trkPts=[],trkTimer=null;
+function trkCfg(){
+  var c={on:false,interval:10};
+  try{var s=localStorage.getItem(TRK_KEY);if(s){var o=JSON.parse(s);c.on=!!o.on;c.interval=o.interval||10}}catch(e){}
+  return c;
+}
+function trkSave(c){try{localStorage.setItem(TRK_KEY,JSON.stringify(c))}catch(e){}}
+function trkCall(fn){
+  try{if(TRK_NAV&&window.WainTrackBridge[fn])return window.WainTrackBridge[fn].apply(window.WainTrackBridge,Array.prototype.slice.call(arguments,1))}catch(e){}
+  return null;
+}
+function trkVehicleId(){var v=V();return (v&&v.id)||'default'}
+// 周期范围：记一笔页=当天(curDate)；统计页=当前报告周期；其他页=当天
+function trkRange(){
+  var tab=(document.querySelector('nav button.on')||{}).getAttribute?document.querySelector('nav button.on').getAttribute('data-tab'):'add';
+  if(tab==='stats')return currentRange();
+  return [curDate,curDate];
+}
+function trkScopeText(r){
+  var tab=(document.querySelector('nav button.on')||{}).getAttribute?document.querySelector('nav button.on').getAttribute('data-tab'):'add';
+  if(tab==='stats')return '· '+(reportMode==='life'?'车辆全程':(r[0]==='0000-01-01'?'全部':r[0]+' 至 '+(r[1]==='9999-12-31'?'今':r[1])));
+  return '· '+curDate;
+}
+// WGS84 经纬度 → canvas 像素。bounds=[minLng,minLat,maxLng,maxLat]；做到"点位自动框缩放"
+function trkProject(lng,lat,b,W,H,pad){
+  pad=pad||14;
+  var sx=(W-2*pad)/Math.max(0.0001,b[2]-b[0]), sy=(H-2*pad)/Math.max(0.0001,b[3]-b[1]);
+  var s=Math.min(sx,sy);
+  var cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
+  return [W/2+(lng-cx)*s, H/2-(lat-cy)*s, s];
+}
+function trkDraw(){
+  var cv=$('trackCanvas'),tip=$('trackTip');
+  if(!cv)return;
+  var W=cv.clientWidth||340,H=cv.clientHeight||340,dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
+  var land=dark?'#28342d':'#eaefe9', line=dark?'#3c4d43':'#cdd8cf', cityC=dark?'#8fa89a':'#6c7f72',
+      dotC=dark?'#85B7EB':'#185FA5', routeC=dark?'#5DCAA5':'#0F6E56';
+  // 底色
+  var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,dark?'#1b241f':'#f6f8f5');bg.addColorStop(1,dark?'#141b17':'#eef2ec');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  tip.innerHTML='';
+  if(!TRK_NAV){
+    tip.innerHTML='<b>安卓专属功能</b><span>网页端无法后台定位，地图框仅作样式预览<br>请用安卓 APP 开启轨迹记录</span>';
+    return;
+  }
+  var r=trkRange();
+  var pts=trkPts.filter(function(p){var d=new Date(p[0]);var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());return ds>=r[0]&&ds<=r[1]});
+  if(!pts.length){
+    tip.innerHTML='<b>本周期暂无轨迹</b><span>到「设置 → 行车轨迹记录」开启<br>采样间隔默认 10 分钟</span>';
+    $('trackMeta').textContent='0 个点';
+    return;
+  }
+  // 视野：全部点 + 少量边距；单日只跑朝阳海淀时自动放大
+  var minLng=1e9,minLat=1e9,maxLng=-1e9,maxLat=-1e9;
+  pts.forEach(function(p){if(p[1]<minLng)minLng=p[1];if(p[1]>maxLng)maxLng=p[1];if(p[2]<minLat)minLat=p[2];if(p[2]>maxLat)maxLat=p[2]});
+  var span=Math.max(maxLng-minLng,maxLat-minLat),marg=Math.max(0.004,span*0.18),mx=0.006;
+  var b=[minLng-marg-mx,minLat-marg,maxLng+marg+mx,maxLat+marg];
+  // 画省界轮廓（全国矢量，按同一投影；视野放大后越界的线自动裁掉）
+  if(window.WT_MAP&&WT_MAP.rings){
+    g.strokeStyle=line;g.lineWidth=1;g.beginPath();
+    WT_MAP.rings.forEach(function(rg){
+      for(var i=0;i<rg.length;i++){
+        var q=trkProject(rg[i][0],rg[i][1],b,W,H,14);
+        if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);
+      }
+    });
+    g.stroke();
+  }
+  // 城市/区县标注：只标视野内的，缩放大时显示区县、缩小时显示城市
+  var labels=[];
+  if(window.WT_MAP){
+    var spanDeg=Math.max(b[2]-b[0],b[3]-b[1]);
+    var src=spanDeg<0.6?(WT_MAP.bj||[]):(WT_MAP.cities||[]);
+    src.forEach(function(c){
+      if(c[0]>=b[0]&&c[0]<=b[2]&&c[1]>=b[1]&&c[1]<=b[3])labels.push(c);
+    });
+  }
+  g.fillStyle=cityC;g.font='11px -apple-system,sans-serif';g.textAlign='center';
+  labels.slice(0,12).forEach(function(c){
+    var q=trkProject(c[0],c[1],b,W,H,14);
+    g.beginPath();g.arc(q[0],q[1],2.5,0,7);g.fill();
+    g.fillText(c[2],q[0],q[1]-6);
+  });
+  // 轨迹连线 + 点
+  g.strokeStyle=routeC;g.lineWidth=1.6;g.beginPath();
+  pts.forEach(function(p,i){var q=trkProject(p[1],p[2],b,W,H,14);if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1])});
+  g.stroke();
+  g.fillStyle=dotC;
+  pts.forEach(function(p){var q=trkProject(p[1],p[2],b,W,H,14);g.beginPath();g.arc(q[0],q[1],2.1,0,7);g.fill()});
+  $('trackMeta').textContent=pts.length+' 个点 · '+r[0]+(r[1]!=='9999-12-31'?'~'+r[1]:'~今');
+  $('trackScope').textContent=trkScopeText(r);
+}
+function trkRefresh(){
+  if(!TRK_NAV){trkDraw();return}
+  var raw=trkCall('read',trkVehicleId());
+  try{trkPts=raw?JSON.parse(raw):[]}catch(e){trkPts=[]}
+  trkDraw();
+}
+function trkSyncUI(){
+  var c=trkCfg(),btn=$('btnGps'),iv=$('gpsInterval'),st=$('gpsState');
+  if(!TRK_NAV){
+    $('gpsWebOnly').className='notice';$('gpsNative').style.display='none';
+    btn=null;return;
+  }
+  $('gpsWebOnly').className='notice hide';$('gpsNative').style.display='';
+  if(btn){btn.textContent='轨迹记录：'+(c.on?'开':'关');btn.className='chip'+(c.on?' on':'')}
+  if(iv)iv.value=String(c.interval);
+  var stat=null;try{stat=JSON.parse(trkCall('status')||'{}')}catch(e){}
+  if(st)st.innerHTML='当前状态：<strong>'+(stat.on?'运行中':'未开启')+'</strong> · 采样 '+(stat.interval||c.interval)+' 分钟 · 本机已存 '+(stat.count||0)+' 点'+(stat.perm?'':' · <span style="color:var(--danger)">定位权限未授予</span>');
+}
+function trkStart(){
+  var c=trkCfg(),iv=parseInt($('gpsInterval').value,10)||10;
+  c.on=true;c.interval=iv;trkSave(c);
+  trkCall('start',iv,trkVehicleId());
+  trkSyncUI();toast('轨迹记录已开启（'+iv+' 分钟采样）');
+}
+function trkStop(){
+  var c=trkCfg();c.on=false;trkSave(c);
+  trkCall('stop');trkSyncUI();toast('轨迹记录已关闭');
+}
+
 probe();S=load();curDate=today();
 bind();renderAll();
 if((location.protocol==='http:'||location.protocol==='https:')&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(function(){});
 }
+// 轨迹：从原生读点 → 画；自启动恢复；窗口尺寸变化时重画
+(function(){
+  var boot=function(){
+    if(TRK_NAV){
+      var c=trkCfg();
+      if(c.on)trkCall('start',c.interval,trkVehicleId());
+      trkRefresh();
+    }else trkDraw();
+  };
+  if(document.readyState==='complete')boot();else window.addEventListener('load',boot);
+  var rt=null;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){trkDraw()},150)});
+  // 每分钟按当前周期刷新一次（轨迹是慢变量，无需高频）
+  trkTimer=setInterval(function(){if(TRK_NAV)trkRefresh()},60000);
+})();
 </script>
 </body>
 </html>
