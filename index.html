@@ -126,13 +126,24 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 .arow .abtm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;font-variant-numeric:tabular-nums}
 .arow .abtm .amt{font-weight:600;font-size:15px}
 .arow .abtm .act{margin-left:auto;display:flex;align-items:center;gap:4px}
+/* 底部二维码区：4列，平台名为HTML文字，点击放大 */
+.qr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:16px 0 4px;padding:4px 0}
+.qr-cell{text-align:center;min-width:0;cursor:zoom-in}
+.qr-cell img{display:block;width:100%;height:auto}
+.qr-cell .pname{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
+.footer-cap{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+@media (prefers-color-scheme:dark){.qr-grid{background:#ededed;border:1px solid #d8d8d8;border-radius:12px;padding:10px 6px 6px}}
+/* 点击放大的遮罩 */
+#qrLightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9998;padding:20px;cursor:zoom-out}
+#qrLightbox.on{display:flex}
+#qrLightbox img{max-width:100%;max-height:86vh;object-fit:contain}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <div class="top">
-    <div><h1>WainTaxi<span class="ver">v7.17</span></h1><div class="sub">网约车也是生意，就得有账</div></div>
+    <div><h1>WainTaxi<span class="ver">v7.18</span></h1><div class="sub">网约车也是生意，就得有账</div></div>
     <div class="sign">闲驰京尘支架人<br>@Wa1n28</div>
   </div>
   <div id="notice"></div>
@@ -298,7 +309,17 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
     </div>
   </section>
 
+  <div class="qr-grid">
+    <div class="qr-cell"><img src="0-B站.png" alt="B站二维码" data-qr="1"><div class="pname">B站</div></div>
+    <div class="qr-cell"><img src="0-抖音.png" alt="抖音二维码" data-qr="1"><div class="pname">抖音</div></div>
+    <div class="qr-cell"><img src="0-视频号.png" alt="视频号二维码" data-qr="1"><div class="pname">视频号</div></div>
+    <div class="qr-cell"><img src="0-小红书.png" alt="小红书二维码" data-qr="1"><div class="pname">小红书</div></div>
+  </div>
+  <div class="footer-cap">扫码关注 · 支持作者</div>
+
 </div>
+
+<div id="qrLightbox"><img id="qrLightboxImg" alt="二维码放大"></div>
 
 <nav>
   <button data-tab="asset">车辆</button>
@@ -1832,6 +1853,17 @@ function bind(){
     S=bindMirror(freshState());viewId='';listPage=1;save();renderAll();
   };
 }
+// 二维码点击放大，再点击消失
+(function(){
+  var box=document.getElementById('qrLightbox'), img=document.getElementById('qrLightboxImg');
+  if(!box||!img)return;
+  document.querySelectorAll('img[data-qr]').forEach(function(el){
+    el.addEventListener('click',function(){img.src=el.src;box.classList.add('on');});
+  });
+  box.addEventListener('click',function(){box.classList.remove('on');img.src='';});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')box.classList.remove('on');});
+})();
+
 probe();S=load();curDate=today();
 bind();renderAll();
 if((location.protocol==='http:'||location.protocol==='https:')&&'serviceWorker' in navigator){
