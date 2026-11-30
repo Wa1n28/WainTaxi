@@ -156,7 +156,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.16</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.23</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -2109,7 +2109,7 @@ function trkDraw(){
       if(spanDeg<1.2)towns.forEach(function(c){var d=(c[0]-cx)*(c[0]-cx)+(c[1]-cy)*(c[1]-cy);if(!nearCity||d<nearCity[0])nearCity=[d,c]});
     }
     // 市区级视野(span<0.6) + 视野中心落在某城范围 → 画该城区界（淡色）
-    if(spanDeg<0.6&&window.WT_MAP&&WT_MAP.districts&&WT_MAP.cityBox){
+    if(spanDeg<1.2&&window.WT_MAP&&WT_MAP.districts&&WT_MAP.cityBox){
       var key=null,bestArea=1e18;
       Object.keys(WT_MAP.cityBox).forEach(function(k){
         var bx=WT_MAP.cityBox[k];
@@ -2165,7 +2165,8 @@ function trkDraw(){
     return;
   }
   // 只保留落在工作时段内的点
-  var pts=trkPts.filter(function(p){return trkInWork(p[0],wins)});
+  // 原生 CSV 写入顺序为 [ts,lat,lng]；底图投影统一用 [ts,lng,lat]，这里交换
+  var pts=trkPts.filter(function(p){return trkInWork(p[0],wins)}).map(function(p){return [p[0],p[2],p[1]]});
   if(!pts.length){
     paintMap([73,18,135,54],[],false);
     tip.innerHTML='<b>工作时段内暂无轨迹</b><span>该周期有 '+wins.length+' 段工作时段，但这些时段内没有定位点<br>检查「设置 → 行车轨迹记录」是否运行中</span>';
