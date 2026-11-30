@@ -156,7 +156,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.15</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.16</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -1907,15 +1907,17 @@ function bind(){
     $('impOverwrite').onclick=function(){
       if(!confirm('确定全量覆盖？当前数据会被这份文件完全替换，先导出备份更保险。'))return;
       try{
+        var g=gpsText('cover');   // 先把 zip 里的 GPS CSV 落盘，再让 renderAll 重读
         S=norm(o);viewId='';listPage=1;save();close();renderAll();
-        var g=gpsText('cover');
+        if(typeof trkRefresh==='function')trkRefresh();  // 双保险：写完再读一次
         toast('已全量恢复：'+S.vehicles.length+' 个账套，'+Object.keys(S.days).length+' 天记录'+(g?'\n'+g:''),6000);
       }catch(e){toast('导入失败：'+e.message,6000)}
     };
     $('impMerge').onclick=function(){
       try{
+        var g=gpsText('merge');   // 先把 zip 里的 GPS CSV 落盘，再让 renderAll 重读
         var st=mergeImport(o);viewId='';save();close();renderAll();
-        var g=gpsText('merge');
+        if(typeof trkRefresh==='function')trkRefresh();  // 双保险：写完再读一次
         toast('增量合并完成：\n新增账套 '+st.newVeh+' 个\n新增 '+st.newDays+' 天\n新增 '+st.newRec+' 条记录\n跳过重复 '+st.dup+' 条'+(g?'\n'+g:''),6000);
       }catch(e){toast('合并失败：'+e.message,6000)}
     };

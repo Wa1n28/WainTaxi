@@ -52,7 +52,7 @@
 
 网页本身可直接用浏览器打开。若想做成 App：本项目同时提供 Android 原生壳（Capacitor）打包的 APK，数据依然只在本机。
 
-- **APK 下载**：<https://Wa1n28.github.io/WainTaxi/WainTaxi.apk>（当前 **v8.15**，系统版本名 `8.15` / versionCode `815`）
+- **APK 下载**：<https://Wa1n28.github.io/WainTaxi/WainTaxi.apk>（当前 **v8.16**，系统版本名 `8.16` / versionCode `816`）
 - 安装后首次打开是空账套：在「设置 → 导入恢复」选 JSON 备份文件即可（安卓也可直接选自动备份的 zip，会自动解包账本与轨迹）。
 - 安卓 APP 可开「自动备份」：每小时打一个 zip（账本 JSON + 全部 GPS 轨迹），保留最近 3 天到手机「下载」；手动「导出备份」仍是纯 JSON。网页版没有 GPS 也不支持自动备份。
 - 网页版更新后，APK 需要重新打包才会包含新功能；页面左上角版本号可用于区分网页与 App 内版本。
