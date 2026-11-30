@@ -159,7 +159,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.31</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.32</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -356,9 +356,9 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
       </div>
     </div>
     <div class="card">
-      <h2>作者广告</h2>
-      <button class="chip" id="btnAdToggle">作者广告：开</button>
-      <div class="hint" style="margin:8px 0 0">为了避免您忘了我，这开关从您关闭之后，每 7 天会自动打开一次，请您谅解。</div>
+      <h2>联系作者</h2>
+      <button class="chip" id="btnAdToggle">联系作者：开</button>
+      <div class="hint" style="margin:8px 0 0">为了避免您忘了我，这开关从您关闭之后，每 30 天会自动打开一次，请您谅解。</div>
     </div>
   </section>
 
@@ -392,8 +392,8 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 
 <script>
 var KEY='waintaxi.v2';
-// 作者广告开关：关闭时记录时间戳，7天后自动恢复显示（不随账套清空，不联网）
-var AD_OFF_KEY='__wt_ad_off_at', AD_RESET_MS=7*24*60*60*1000;
+// 作者广告开关：关闭时记录时间戳，30天后自动恢复显示（不随账套清空，不联网）
+var AD_OFF_KEY='__wt_ad_off_at', AD_RESET_MS=30*24*60*60*1000;
 var adOffAtMem=0; // 内存兜底：预览沙箱等 localStorage 不可用时，本次会话仍生效
 function adEnabled(){
   var t=adOffAtMem;
@@ -1615,7 +1615,7 @@ function renderSet(){
   var ab=$('btnAutoBak');
   if(ab){ab.textContent='自动备份：'+(S.autoBackup?'开':'关');ab.className=S.autoBackup?'chip on':'chip'}
   var adOn=adEnabled(), adBtn=$('btnAdToggle'), adBox=$('authorAds');
-  if(adBtn){adBtn.textContent='作者广告：'+(adOn?'开':'关');adBtn.className=adOn?'chip on':'chip'}
+  if(adBtn){adBtn.textContent='联系作者：'+(adOn?'开':'关');adBtn.className=adOn?'chip on':'chip'}
   if(adBox)adBox.className=adOn?'':'hide';
   var tsOn=trkShowEnabled(),tsBtn=$('btnTrackShow');
   if(tsBtn){tsBtn.textContent='轨迹图显示：'+(tsOn?'开':'关');tsBtn.className=tsOn?'chip on':'chip'}
@@ -1845,7 +1845,7 @@ function addEntry(){
   $('cAmount').value='';if($('cNote'))$('cNote').value='';
   save();renderAll();$('cAmount').focus();
 }
-// v8.31 分享截图：整页从头到尾有多少截多少；隐藏的广告/轨迹图不占高度，自然跳过。
+// v8.32 分享截图：整页从头到尾有多少截多少；隐藏的广告/轨迹图不占高度，自然跳过。
 function shareRegion(kind){
   if(!TRK_NAV){toast('分享截图仅安卓 APP 支持');return}
   if(!(window.WainShareBridge&&typeof window.WainShareBridge.capture==='function')){toast('当前 APP 版本不支持分享，请升级 APK');return}
@@ -1903,10 +1903,10 @@ function bind(){
   $('btnAdToggle').onclick=function(){
     if(adEnabled()){
       adSet(true);
-      toast('已关闭作者广告，7 天后自动恢复');
+      toast('已关闭联系作者，30 天后自动恢复');
     }else{
       adSet(false);
-      toast('已显示作者广告');
+      toast('已显示联系作者');
     }
     renderSet();
   };
@@ -2159,7 +2159,7 @@ function trkDraw(){
       });
       var drings=key?WT_MAP.districts[key]:null;
       if(drings){
-        // v8.31：区框压淡（弱于路线），路线提亮，两者拉开层次
+        // v8.32：区框压淡（弱于路线），路线提亮，两者拉开层次
         g.strokeStyle=dark?'#64756a':'#b8c9bb';g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();
         drings.forEach(function(rg){
           for(var i=0;i<rg.length;i++){
