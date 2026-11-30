@@ -98,6 +98,9 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 /* 当日合计：日期翻页放在卡片标题处（前一天 / 日期 / 后一天） */
 .daynav{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .daynav .btn{flex:0 0 auto;min-height:34px;padding:5px 8px;font-size:12px}
+.shareBtn{flex:0 0 auto;width:34px;height:34px;min-height:34px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.shareBtn svg{width:18px;height:18px}
+body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shareBtn{visibility:hidden!important}
 .daynavDate{position:relative;flex:1 1 auto;min-width:0;text-align:center;font-size:15px;font-weight:600;letter-spacing:.5px;font-variant-numeric:tabular-nums}
 .daynavDate input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 /* 数据卡可点击（总支出 → 支出明细） */
@@ -156,7 +159,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.23</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.31</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -219,6 +222,9 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
         <button class="btn sm" id="dPrev" title="前一天">前一天</button>
         <div class="daynavDate"><span id="dLabelDate"></span><input type="date" id="dPick" aria-label="选择日期"></div>
         <button class="btn sm" id="dNext" title="后一天">后一天</button>
+        <button class="shareBtn" id="btnShareAdd" title="分享当前截图">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>
+        </button>
       </div>
       <div class="hint" style="margin:0 0 10px">当日合计（自动）</div>
       <div class="grid" id="sumBox"></div>
@@ -251,7 +257,12 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
       <div class="hint" id="vehicleInfo"></div>
     </div>
     <div class="card">
-      <h2>报告周期</h2>
+      <div class="row" style="justify-content:space-between;gap:8px">
+        <h2 style="margin:0">报告周期</h2>
+        <button class="shareBtn" id="btnShareStats" title="分享当前截图">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>
+        </button>
+      </div>
       <div class="row wrap" id="repModes">
         <button class="chip mini" data-mode="day">日结</button>
         <button class="chip mini" data-mode="week">周结</button>
@@ -1834,11 +1845,40 @@ function addEntry(){
   $('cAmount').value='';if($('cNote'))$('cNote').value='';
   save();renderAll();$('cAmount').focus();
 }
+// v8.31 分享截图：整页从头到尾有多少截多少；隐藏的广告/轨迹图不占高度，自然跳过。
+function shareRegion(kind){
+  if(!TRK_NAV){toast('分享截图仅安卓 APP 支持');return}
+  if(!(window.WainShareBridge&&typeof window.WainShareBridge.capture==='function')){toast('当前 APP 版本不支持分享，请升级 APK');return}
+  if(typeof trkDraw==='function')trkDraw();   // 保证轨迹图是当前周期最新画面
+  var GAP=12;   // 卡片间距=留空（.card margin-bottom:12px），四边等宽
+  var off=window.pageYOffset;
+  // 起点：记一笔=当日合计卡片，统计=报告周期所在卡片；取卡片上沿往上留 GAP，圆角完整
+  var card=kind==='add'?$('sumCard'):($('repRange')?$('repRange').closest('.card'):null);
+  var startY=card?Math.max(0,Math.round(off+card.getBoundingClientRect().top)-GAP):0;
+  // 终点：页面最后一块可见内容下沿 + GAP，切掉 nav 的 80px padding 留白
+  // 优先取广告区 #authorAds（它不是 .card，之前被漏掉导致广告被裁）；广告关了再退回最后一张 .card
+  var last=0,ads=$('authorAds');
+  if(ads&&ads.offsetHeight>0){last=Math.round(off+ads.getBoundingClientRect().bottom)}
+  else{
+    var cards=document.querySelectorAll('.card');
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i],r=c.getBoundingClientRect();
+      if(c.offsetHeight>0&&r.width>0){last=Math.max(last,Math.round(off+r.bottom))}
+    }
+  }
+  var endY=last+GAP;
+  if(endY-startY<80){toast('内容太短，无需分享');return}
+  document.body.classList.add('capMode');
+  setTimeout(function(){document.body.classList.remove('capMode')},60000);  // 兜底：原生未回调也能恢复（小步滚动较慢，60s）
+  window.WainShareBridge.capture(startY,endY,4);   // 第3参=左右各裁4px CSS，切掉WebView滚动条，保持对称
+}
 function bind(){
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.onclick=function(){var t=b.getAttribute('data-tab');if(t==='add'&&curDate!==today()){curDate=today();renderAll()}showTab(t)}});
   $('dPrev').onclick=function(){curDate=shiftD(curDate,-1);renderAll();scrollSum()};
   $('dNext').onclick=function(){curDate=shiftD(curDate,1);renderAll();scrollSum()};
   $('dPick').onchange=function(){if(this.value){curDate=this.value;renderAll();scrollSum()}};
+  if($('btnShareAdd'))$('btnShareAdd').onclick=function(){shareRegion('add')};
+  if($('btnShareStats'))$('btnShareStats').onclick=function(){shareRegion('stats')};
   $('btnStart').onclick=function(){punch('start')};
   $('btnEnd').onclick=function(){punch('end')};
   $('btnShift').onclick=addShift;
@@ -2077,7 +2117,7 @@ function trkDraw(){
   g.clearRect(0,0,W,H);
   var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
   var land=dark?'#28342d':'#eaefe9', line=dark?'#3c4d43':'#cdd8cf', cityC=dark?'#8fa89a':'#6c7f72',
-      dotC=dark?'#85B7EB':'#185FA5', routeC=dark?'#5DCAA5':'#0F6E56';
+      dotC=dark?'#8FC4F0':'#1474B8', routeC=dark?'#7DE3C2':'#0B8A69';
   // 底色
   var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,dark?'#1b241f':'#f6f8f5');bg.addColorStop(1,dark?'#141b17':'#eef2ec');
   g.fillStyle=bg;g.fillRect(0,0,W,H);
@@ -2119,7 +2159,8 @@ function trkDraw(){
       });
       var drings=key?WT_MAP.districts[key]:null;
       if(drings){
-        g.strokeStyle=dark?'#9db4a3':'#7f9d86';g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();
+        // v8.31：区框压淡（弱于路线），路线提亮，两者拉开层次
+        g.strokeStyle=dark?'#64756a':'#b8c9bb';g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();
         drings.forEach(function(rg){
           for(var i=0;i<rg.length;i++){
             var q=trkProject(rg[i][0],rg[i][1],b,W,H,14);
