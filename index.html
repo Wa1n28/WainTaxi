@@ -156,7 +156,7 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.13</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v8.15</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -2117,7 +2117,7 @@ function trkDraw(){
       });
       var drings=key?WT_MAP.districts[key]:null;
       if(drings){
-        g.strokeStyle=dark?'#4a5e50':'#b9c9bb';g.lineWidth=0.9;g.setLineDash([3,2]);g.beginPath();
+        g.strokeStyle=dark?'#9db4a3':'#7f9d86';g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();
         drings.forEach(function(rg){
           for(var i=0;i<rg.length;i++){
             var q=trkProject(rg[i][0],rg[i][1],b,W,H,14);
