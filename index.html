@@ -159,7 +159,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v8.32</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v9.2</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -352,7 +352,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
           </div>
         </div>
         <div class="hint" id="gpsState" style="margin:10px 0 0"></div>
-        <div class="hint" style="margin:8px 0 0">为尽量记全：请到系统设置给本 APP 开 <strong>后台定位</strong>、加入 <strong>省电白名单</strong>，并从多任务里 <strong>锁定后台</strong>。国产系统会杀后台，可能丢点，属正常。</div>
+        <div class="hint" style="margin:8px 0 0">开启记录后通知栏常驻一条，显示<strong>本次启动以来已记点数</strong>；通知里的<strong>「省电退出」</strong>可一键停止记录并退出 APP。为更稳，仍建议给本 APP 开<strong>后台定位</strong>并加入<strong>省电白名单</strong>。累计总点数见本页「本机已存 N 点」。</div>
       </div>
     </div>
     <div class="card">
@@ -1509,6 +1509,8 @@ function renderStats(){
   var kvExp=$('monthBox').querySelector('[data-kv="expense"]');
   if(kvExp)kvExp.onclick=function(){openExpenseDetail(r[0],r[1])};
   renderRotate(r[0],r[1]);
+  // 9.1/9.10：周期/日期/车辆变化后按新范围重读+重画轨迹（老版本只刷数据不刷图）。
+  if(typeof trkRefresh==='function')trkRefresh();
 }
 /* 总支出 → 二级明细：统计区间内所有支出流水（不按天汇总），每页 30 笔，可按类型/备注关键词筛选，日期可点回当日合计 */
 var expPage=1,expFilterText='';
@@ -1683,7 +1685,7 @@ function renderAll(){
   $('noVehBar').className=noVeh?'notice bad':'notice bad hide';
   renderNotice();renderDate();renderClock();renderShifts();renderFlowPlatforms();renderCostTypes();renderSummary();
   renderList();renderListVehicles();renderAssetTab();renderStats();renderSet();applyReadOnly();
-  if(typeof trkRefresh==='function')trkRefresh();
+  // 9.1：trkRefresh 已挂 renderStats 末尾，此处不再重复读库。
   if(typeof trkSyncUI==='function')trkSyncUI();
 }
 function scrollSum(){var el=document.getElementById('sumCard');if(el)el.scrollIntoView({block:'start'})}
@@ -1845,7 +1847,7 @@ function addEntry(){
   $('cAmount').value='';if($('cNote'))$('cNote').value='';
   save();renderAll();$('cAmount').focus();
 }
-// v8.32 分享截图：整页从头到尾有多少截多少；隐藏的广告/轨迹图不占高度，自然跳过。
+// v9.0 分享截图：整页从头到尾有多少截多少；隐藏的广告/轨迹图不占高度，自然跳过。
 function shareRegion(kind){
   if(!TRK_NAV){toast('分享截图仅安卓 APP 支持');return}
   if(!(window.WainShareBridge&&typeof window.WainShareBridge.capture==='function')){toast('当前 APP 版本不支持分享，请升级 APK');return}
@@ -1890,7 +1892,7 @@ function bind(){
   $('btnCost').onclick=addEntry;
   $('cAmount').onkeydown=function(e){if(e.key==='Enter')addEntry()};
   Array.prototype.forEach.call($('repModes').querySelectorAll('[data-mode]'),function(b){
-    b.onclick=function(){reportMode=b.getAttribute('data-mode');renderStats();if(typeof trkDraw==='function')trkDraw()};
+    b.onclick=function(){reportMode=b.getAttribute('data-mode');renderStats()};
   });
   $('btnBackup').onclick=backup;
   $('btnAutoBak').onclick=function(){
@@ -2159,7 +2161,7 @@ function trkDraw(){
       });
       var drings=key?WT_MAP.districts[key]:null;
       if(drings){
-        // v8.32：区框压淡（弱于路线），路线提亮，两者拉开层次
+        // v9.0：区框压淡（弱于路线），路线提亮，两者拉开层次
         g.strokeStyle=dark?'#64756a':'#b8c9bb';g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();
         drings.forEach(function(rg){
           for(var i=0;i<rg.length;i++){
@@ -2208,6 +2210,8 @@ function trkDraw(){
   // 只保留落在工作时段内的点
   // 原生 CSV 写入顺序为 [ts,lat,lng]；底图投影统一用 [ts,lng,lat]，这里交换
   var pts=trkPts.filter(function(p){return trkInWork(p[0],wins)}).map(function(p){return [p[0],p[2],p[1]]});
+  // 9.2 兜底抽稀：老APK走read()全量时，JS侧再限一次，画布340px超3000点肉眼无差。
+  if(pts.length>3000){var st=Math.ceil(pts.length/3000),slim=[];for(var q=0;q<pts.length;q++)if(q%st===0||q===pts.length-1)slim.push(pts[q]);pts=slim}
   if(!pts.length){
     paintMap([73,18,135,54],[],false);
     tip.innerHTML='<b>工作时段内暂无轨迹</b><span>该周期有 '+wins.length+' 段工作时段，但这些时段内没有定位点<br>检查「设置 → 行车轨迹记录」是否运行中</span>';
@@ -2224,9 +2228,17 @@ function trkDraw(){
   $('trackMeta').textContent=pts.length+' 个点 · '+wins.length+' 段工作时段 · '+r[0]+(r[1]!=='9999-12-31'?'~'+r[1]:'~今');
   $('trackScope').textContent=trkScopeText(r);
 }
+// 9.1：周期范围转毫秒。前扩1天/后扩2天覆盖跨午夜班次，避免边界点漏读。
+function trkRangeMs(){
+  var r=trkRange();
+  var f=new Date(r[0]+'T00:00:00').getTime(), t=new Date(r[1]+'T00:00:00').getTime();
+  var lo=isNaN(f)?0:(f-86400000), hi=isNaN(t)?9999999999999:(t+2*86400000);
+  return [lo,hi];
+}
 function trkRefresh(){
   if(!TRK_NAV){trkDraw();return}
-  var raw=trkCall('read',trkVehicleId());
+  var rg=trkRangeMs(),raw=trkCall('readRange',rg[0],rg[1],3000);
+  if(raw===null)raw=trkCall('read',trkVehicleId());   // 老APK兜底
   try{trkPts=raw?JSON.parse(raw):[]}catch(e){trkPts=[]}
   trkDraw();
 }
