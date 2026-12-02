@@ -145,6 +145,9 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 #qrLightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9998;padding:20px;cursor:zoom-out}
 #qrLightbox.on{display:flex}
 #qrLightbox img{width:min(80vw,80vh);height:min(80vw,80vh);object-fit:contain;background:#ededed;border-radius:12px;padding:10px;box-sizing:border-box}
+/* 9.3 放大层底部保存按钮 */
+#qrLightbox .qrBox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#qrLightbox .qrBox .chip{background:#fff;color:#222;border:1px solid #bbb;font-size:14px;padding:10px 24px;cursor:pointer;white-space:nowrap}
 /* GPS 轨迹（v8.0 安卓专属）：广告上方的 1:1 地图框 */
 .trackWrap{position:relative;width:100%;aspect-ratio:1/1;background:var(--bg);border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .trackWrap canvas{display:block;width:100%;height:100%}
@@ -159,7 +162,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v9.2</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v9.3</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -333,13 +336,13 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
     </div>
     <div class="card" id="gpsCard">
       <h2>行车轨迹记录（安卓专属）</h2>
-      <div class="hint" id="gpsHint" style="margin:0 0 10px">自动记录行车位置，数据只存本机私有目录，不联网、不上传。记录开关与轨迹图显示开关独立，默认都关、更省电。</div>
+      <div class="hint" id="gpsHint" style="margin:0 0 10px">自动记录行车位置，数据只存本机私有目录，不联网、不上传。轨迹图默认显示，轨迹记录默认关闭、不定位、更省电。</div>
       <div class="trackSwitch" style="margin:0 0 8px">
-        <button class="chip" id="btnTrackShow">轨迹图显示：关</button>
+        <button class="chip" id="btnTrackShow">轨迹图显示：开</button>
         <button class="chip" id="btnGps">轨迹记录：关</button>
         <button class="chip" id="btnGpsPerm">定位权限引导</button>
       </div>
-      <div class="hint" style="margin:0 0 10px">轨迹图显示只管框显不显示；轨迹记录只在安卓 APP 生效，关闭即不定位、更省电。默认都关。</div>
+      <div class="hint" style="margin:0 0 10px">轨迹图显示只管框显不显示（默认开）；轨迹记录只在安卓 APP 生效，需手动开启才开始定位、默认关更省电。</div>
       <div id="gpsWebOnly" class="notice hide">轨迹记录是 <strong>安卓 APP 专属功能</strong>，网页版无法后台定位，此处只显示地图框样式。请用安卓 APP 开启。</div>
       <div id="gpsNative">
         <div class="row wrap" style="margin-top:10px;align-items:center">
@@ -380,7 +383,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 
 </div>
 
-<div id="qrLightbox"><img id="qrLightboxImg" alt="二维码放大"></div>
+<div id="qrLightbox"><div class="qrBox"><img id="qrLightboxImg" alt="二维码放大"><button type="button" class="chip" id="btnQrSave">保存到相册</button></div></div>
 
 <nav>
   <button data-tab="asset">车辆</button>
@@ -2027,27 +2030,44 @@ function bind(){
     trkSyncUI();
   });
 }
-// 二维码点击放大，再点击消失
+// 二维码点击放大；9.3 放大层加「保存到相册」：APP 走原生存相册，网页走下载
 (function(){
-  var box=document.getElementById('qrLightbox'), img=document.getElementById('qrLightboxImg');
+  var box=document.getElementById('qrLightbox'), img=document.getElementById('qrLightboxImg'), btn=document.getElementById('btnQrSave');
   if(!box||!img)return;
+  var curName='';
   document.querySelectorAll('img[data-qr]').forEach(function(el){
-    el.addEventListener('click',function(){img.src=el.src;box.classList.add('on');});
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      curName=(el.getAttribute('src')||'').split('/').pop();
+      img.src=el.src;box.classList.add('on');
+    });
   });
-  box.addEventListener('click',function(){box.classList.remove('on');img.src='';});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')box.classList.remove('on');});
+  function closeBox(){box.classList.remove('on');img.src='';curName='';}
+  box.addEventListener('click',function(e){if(e.target===box||e.target===img)closeBox();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeBox();});
+  if(btn)btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(!curName)return;
+    if(window.WainShareBridge&&window.WainShareBridge.saveQr){window.WainShareBridge.saveQr(curName);return;}
+    // 网页端没有原生桥：同源图片直接下载到「下载」目录
+    try{
+      var a=document.createElement('a');a.href=img.src;a.download=curName;
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+      if(typeof toast==='function')toast('二维码图片已下载');
+    }catch(err){if(typeof toast==='function')toast('保存失败，请长按图片保存');}
+  });
 })();
 
 /* ===== v8.0 行车轨迹（安卓专属）=====
    原生桥 window.WainTrackBridge 仅在 APK 内注入；网页端只显示地图框样式 + 专属提示。 */
 var TRK_KEY='__wt_track_cfg';   // {on,interval} 页面侧镜像，实际采样在原生层
-var TRK_SHOW_KEY='__wt_track_show'; // 轨迹图显示开关：默认关
+var TRK_SHOW_KEY='__wt_track_show'; // 轨迹图显示开关：9.3 起默认开（记录仍默认关）
 var TRK_NAV=!!(window.WainTrackBridge);
 var trkPts=[],trkTimer=null;
 function trkShowEnabled(){
-  var v=false;
+  var v=true;
   try{var s=localStorage.getItem(TRK_SHOW_KEY);if(s!==null)v=(s==='1')}catch(e){}
-  return v;                       // 无记录=关
+  return v;                       // 无记录=开（尊重用户手动关闭的选择）
 }
 function trkShowSet(on){
   try{localStorage.setItem(TRK_SHOW_KEY,on?'1':'0')}catch(e){}
