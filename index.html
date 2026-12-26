@@ -162,7 +162,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v9.3</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v9.5</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -361,7 +361,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
     <div class="card">
       <h2>联系作者</h2>
       <button class="chip" id="btnAdToggle">联系作者：开</button>
-      <div class="hint" style="margin:8px 0 0">为了避免您忘了我，这开关从您关闭之后，每 30 天会自动打开一次，请您谅解。</div>
+      <div class="hint" style="margin:8px 0 0">默认关闭，需要时可手动打开；不会再自动打开。</div>
     </div>
   </section>
 
@@ -371,7 +371,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
     <div class="trackLegend"><span id="trackMeta">—</span><span>蓝点=记录位置 · 线=行进方向</span></div>
   </div>
 
-  <div id="authorAds">
+  <div id="authorAds" class="hide">
   <div class="qr-grid">
     <div class="qr-cell"><img src="0-B站.png" alt="B站二维码" data-qr="1"><div class="pname">B站</div></div>
     <div class="qr-cell"><img src="0-抖音.png" alt="抖音二维码" data-qr="1"><div class="pname">抖音</div></div>
@@ -395,19 +395,18 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 
 <script>
 var KEY='waintaxi.v2';
-// 作者广告开关：关闭时记录时间戳，30天后自动恢复显示（不随账套清空，不联网）
-var AD_OFF_KEY='__wt_ad_off_at', AD_RESET_MS=30*24*60*60*1000;
-var adOffAtMem=0; // 内存兜底：预览沙箱等 localStorage 不可用时，本次会话仍生效
+// 联系作者开关：v9.5 起默认关闭，不再定时自动打开；仅手动打开才显示（不随账套清空，不联网）
+var AD_ON_KEY='__wt_ad_on';
+var adOnMem=false; // 内存兜底：预览沙箱等 localStorage 不可用时，本次会话仍生效
 function adEnabled(){
-  var t=adOffAtMem;
-  try{var s=localStorage.getItem(AD_OFF_KEY);if(s)t=parseInt(s,10)||0}catch(e){}
-  if(t && Date.now()-t>=AD_RESET_MS){t=0;try{localStorage.removeItem(AD_OFF_KEY)}catch(e){}}
-  adOffAtMem=t;
-  return !t;
+  var on=adOnMem;
+  try{var s=localStorage.getItem(AD_ON_KEY);if(s!==null)on=(s==='1')}catch(e){}
+  adOnMem=on;
+  return on;
 }
-function adSet(off){
-  adOffAtMem=off?Date.now():0;
-  try{if(off)localStorage.setItem(AD_OFF_KEY,String(adOffAtMem));else localStorage.removeItem(AD_OFF_KEY)}catch(e){}
+function adSet(on){
+  adOnMem=!!on;
+  try{if(on)localStorage.setItem(AD_ON_KEY,'1');else localStorage.removeItem(AD_ON_KEY)}catch(e){}
 }
 var DEF_PLAT=[{id:'p1',name:'滴滴',on:true}];
 var DEF_COST=['停车','充电','高速','罚款','电费','电话费','保养','其他'];
@@ -699,23 +698,42 @@ function assetDayPlans(v){
   return plans;
 }
 function insDayPlans(v){
-  v=v||statV();var list=insList(v),prem=[],refund=0;
+  // v9.5：每条投保按自身 date + lifeMonths 独立摊销，不再合并成一个跨年大篮。
+  // 退保优先抵扣覆盖退保日的那条投保（多条取结束日最近）；无归属则在退保当日一次性冲减。
+  v=v||statV();var list=insList(v),ve=vehEnd(v&&v.vehicle),ins=[],refs=[],plans=[];
   list.forEach(function(c){
-    if(c.kind==='inflow'){refund+=num(c.amount);return}
-    if(c.date&&num(c.amount)>0)prem.push(c);
+    if(c.kind==='inflow'){if(c.date&&num(c.amount)>0)refs.push(c);return}
+    if(c.date&&num(c.amount)>0)ins.push(c);
   });
-  if(!prem.length)return [];
-  var gross=0,start='',end='';
-  prem.forEach(function(c){
-    gross+=num(c.amount);
-    if(!start||c.date<start)start=c.date;
-    var e=endOfLife(c.date,c.lifeMonths);
-    if(!end||e>end)end=e;
+  ins.forEach(function(c){
+    var s=c.date,e=endOfLife(c.date,c.lifeMonths);
+    if(ve&&ve<e)e=ve;
+    if(e<s)e=s;
+    var days=dayCount(s,e),amt=num(c.amount);
+    plans.push({id:c.id,name:c.name||c.cat,cat:c.cat,start:s,end:e,net:amt,
+      perDay:days>0?amt/days:0,basket:false,refund:0});
   });
-  var net=Math.max(0,gross-refund),days=dayCount(start,end);
-  if(days<=0||net<=0)return [];
-  return [{name:'保险篮',cat:'保险',start:start,end:end,net:net,
-    perDay:net/days,basket:true,gross:gross,inflow:refund}];
+  var left=[];
+  refs.forEach(function(r){
+    var amt=num(r.amount),cand=null;
+    plans.forEach(function(p){
+      if(r.date>=p.start&&r.date<=p.end&&p.net>0){
+        if(!cand||p.end<cand.end)cand=p;
+      }
+    });
+    if(cand){
+      var take=Math.min(amt,cand.net),days=dayCount(cand.start,cand.end);
+      cand.net-=take;cand.refund=(cand.refund||0)+take;
+      cand.perDay=days>0?cand.net/days:0;
+      amt-=take;
+    }
+    if(amt>0)left.push({date:r.date,amount:amt});
+  });
+  left.forEach(function(x){
+    plans.push({id:'__ins_refund_'+x.date+'_'+plans.length,name:'退保冲减',cat:'退保',
+      start:x.date,end:x.date,net:-x.amount,perDay:-x.amount,basket:false});
+  });
+  return plans;
 }
 function planDeprIn(plans,from,to){
   from=from||'0000-01-01';to=to||'9999-12-31';var sum=0;
@@ -1136,7 +1154,7 @@ function wdCardHTML(v){
   return h+'</div>';
 }
 function insCardHTML(v){
-  var list=insList(v),ro=!!v.sealed,ip=insDayPlans(v)[0]||null;
+  var list=insList(v),ro=!!v.sealed,plans=insDayPlans(v);
   var per=4,pages=Math.max(1,Math.ceil(list.length/per));
   insPage=Math.max(1,Math.min(insPage,pages));
   var slice=list.slice((insPage-1)*per,insPage*per);
@@ -1155,11 +1173,12 @@ function insCardHTML(v){
   else{
     h+='<div class="alist">';
     slice.forEach(function(c){
-      var inc=c.kind==='inflow';
+      var inc=c.kind==='inflow',pi=null;
+      if(!inc)plans.forEach(function(q){if(q.id===c.id)pi=q});
       h+='<div class="arow"><div class="atop"><span class="tag">'+(inc?'退保':'投保')+'</span><span class="aname">'+esc(c.name)+'</span><span class="tag">'+esc(c.cat)+'</span></div>'+
         '<div class="ameta">'+esc(c.date)+(inc?' · 抵扣保费':' · 摊 '+c.lifeMonths+' 个月')+'</div>'+
         '<div class="abtm"><span class="amt"'+(inc?' style="color:var(--brand)"':'')+'>'+(inc?'+':'-')+m2(c.amount)+'</span>'+
-        (inc?'':'<span style="color:var(--muted);font-size:12px">日摊 '+m2(ip?ip.perDay:0)+'</span>')+
+        (inc?'':'<span style="color:var(--muted);font-size:12px">日摊 '+m2(pi?pi.perDay:0)+'</span>')+
         '<span class="act">'+(ro?'<span class="tag">只读</span>':
           '<button class="del" data-insedit="'+c.id+'" style="color:var(--blue)">改</button><button class="del" data-insdel="'+c.id+'">删</button>')+
         '</span></div></div>';
@@ -1169,8 +1188,16 @@ function insCardHTML(v){
       '<span style="flex:1;text-align:center;color:var(--muted);font-size:13px">第 '+insPage+' / '+pages+' 页</span>'+
       '<button class="btn sm" id="insNext"'+(insPage>=pages?' disabled':'')+'>下一页 ›</button></div>';
   }
-  var at=insTotals(v);
-  h+='<div class="hint" style="margin-top:8px">累计保费 '+m2(at.premium)+' − 退保 '+m2(at.refund)+' = 净额 '+m2(at.invest)+' 元'+(ip?'，'+esc(ip.start)+' 至 '+esc(ip.end)+' 每天 '+m2(ip.perDay)+' 元':'')+'。</div>';
+  var at=insTotals(v),segs=[];
+  insList(v).forEach(function(c){
+    if(c.kind==='inflow')return;
+    var p=null;plans.forEach(function(q){if(q.id===c.id)p=q});
+    if(p)segs.push(esc(c.name||c.cat)+' '+esc(p.start)+'~'+esc(p.end)+' 每天 '+m2(p.perDay)+' 元'+(p.refund?'（已抵扣退保 '+m2(p.refund)+'）':''));
+  });
+  plans.forEach(function(p){
+    if(p.id&&p.id.indexOf('__ins_refund_')===0)segs.push('退保 '+esc(p.start)+' 一次性冲减 '+m2(-p.net)+' 元');
+  });
+  h+='<div class="hint" style="margin-top:8px">累计保费 '+m2(at.premium)+' − 退保 '+m2(at.refund)+' = 净额 '+m2(at.invest)+' 元'+(segs.length?'；各笔按自身保期分别摊销：'+segs.join('；'):'')+'。</div>';
   return h+'</div>';
 }
 function assetSectionHTML(v,ro,dis){
@@ -1696,7 +1723,9 @@ function showTab(t){
   ['add','list','asset','stats','set'].forEach(function(k){$('tab-'+k).className=k===t?'':'hide'});
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.className=b.getAttribute('data-tab')===t?'on':''});
   window.scrollTo(0,0);
-  if(typeof trkDraw==='function')trkDraw();
+  // v9.5：切到统计/记一笔时按当前周期重读轨迹再画（此前只重画旧 trkPts，需等 60s 定时器才补全）
+  if(typeof trkRefresh==='function')trkRefresh();
+  else if(typeof trkDraw==='function')trkDraw();
 }
 function download(name,text,mime){
   try{
@@ -1907,10 +1936,10 @@ function bind(){
   };
   $('btnAdToggle').onclick=function(){
     if(adEnabled()){
-      adSet(true);
-      toast('已关闭联系作者，30 天后自动恢复');
-    }else{
       adSet(false);
+      toast('已关闭联系作者');
+    }else{
+      adSet(true);
       toast('已显示联系作者');
     }
     renderSet();
