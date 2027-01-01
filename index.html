@@ -47,6 +47,10 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .chip.on{background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:600}
 .chip.sm{min-height:32px;padding:5px 12px;font-size:13px}
 .chip.mini{min-height:30px;padding:3px 10px;font-size:12px}
+/* v9.6 统计页 7 个周期按钮均分一行，不折行；清掉误继承 .wrap 的 12px/24px 内边距 */
+#repModes{flex-wrap:nowrap;gap:4px;padding:6px 0 0}
+#repModes .chip.mini{flex:1 1 0;min-width:0;min-height:30px;padding:3px 2px;font-size:11.5px;white-space:nowrap;text-align:center}
+#repInputs{padding:0;margin-top:8px}
 .backup-row{flex-wrap:nowrap;gap:6px}
 .backup-row .btn,.backup-row .chip{flex:1 1 0;min-width:0;min-height:42px;padding:8px 4px;font-size:13px;white-space:nowrap}
 /* 封存只读：禁用态要一眼能看出来，避免按钮还是亮绿色像能点 */
@@ -95,6 +99,25 @@ nav button .dot{display:block;width:5px;height:5px;border-radius:50%;background:
 .vehOpt{display:flex;align-items:center;gap:8px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .vehOpt:last-child{border:none}
 .vehOpt.on{color:var(--brand);font-weight:600}
+/* v9.6 统计报告周期选择器：年/月/周/季一键直选 */
+.repPickBtn{min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
+.repPickBtn:active{opacity:.7}
+.repPickBtn .rp-arrow{color:var(--muted);font-size:11px}
+.rpYears{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+.rpYears .chip{flex:0 0 auto;min-height:32px;padding:4px 12px;font-size:13px}
+.rpLabel{font-size:12px;color:var(--muted);margin:8px 0 6px}
+.rpGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rpWeeks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rpCell{min-height:42px;padding:5px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;cursor:pointer;text-align:center;font-variant-numeric:tabular-nums;line-height:1.25}
+.rpCell.on{background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+.rpCell small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px}
+.rpCell.on small{color:var(--brand)}
+.rpHead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px 0}
+.rpHead span{text-align:center;font-size:11px;color:var(--muted);padding:2px 0}
+.rpDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.rpDay{min-height:36px;padding:0;border:1px solid transparent;border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums}
+.rpDay.on{background:var(--brand);color:#fff;font-weight:600}
+.rpDay.blank{background:transparent;cursor:default}
 /* 当日合计：日期翻页放在卡片标题处（前一天 / 日期 / 后一天） */
 .daynav{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .daynav .btn{flex:0 0 auto;min-height:34px;padding:5px 8px;font-size:12px}
@@ -162,7 +185,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
 <div class="wrap">
 
   <div class="top">
-    <div class="top-row"><h1>WainTaxi<span class="ver">v9.5</span></h1><div class="sign">闲驰京尘支架人</div></div>
+    <div class="top-row"><h1>WainTaxi<span class="ver">v9.6</span></h1><div class="sign">闲驰京尘支架人</div></div>
     <div class="top-row"><div class="sub">网约车也是生意，就得有账</div><div class="sign"><a class="apklink" href="https://wa1n28.github.io/WainTaxi/WainTaxi.apk" target="_blank" rel="noopener">安卓APK下载</a>@Wa1n28</div></div>
   </div>
   <div id="notice"></div>
@@ -275,7 +298,7 @@ body.capMode nav,body.capMode #toast,body.capMode #qrLightbox,body.capMode .shar
         <button class="chip mini" data-mode="life">总账</button>
         <button class="chip mini" data-mode="custom">自定义</button>
       </div>
-      <div class="row wrap" id="repInputs" style="margin-top:10px"></div>
+      <div class="row wrap" id="repInputs" style="margin-top:8px"></div>
       <div class="hint" id="repRange" style="margin-bottom:10px"></div>
       <div class="grid" id="monthBox"></div>
       <div class="split"></div>
@@ -1437,24 +1460,125 @@ function vehicleChipsHTML(btnId,boxId,infoId){
 }
 function renderVehicles(){vehicleChipsHTML('vehSelBtn','vehicleChips','vehicleInfo')}
 function renderListVehicles(){vehicleChipsHTML('listVehSelBtn','listVehChips','listVehInfo')}
+/* v9.6 ISO 周（周一为一周起点，第 1 周含 1 月 4 日）；全用 UTC 算，避免时区偏移 */
+function utcOf(s){return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))}
+function fmtUTC(ms){var d=new Date(ms);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+function isoWeekStartMs(y,w){
+  var dow=(new Date(Date.UTC(y,0,4)).getUTCDay()+6)%7;
+  return Date.UTC(y,0,4)-dow*86400000+(w-1)*7*86400000;
+}
+function isoWeeksInYear(y){
+  return new Date(isoWeekStartMs(y,53)+3*86400000).getUTCFullYear()===y?53:52;
+}
+function isoWeekNo(s){
+  var ms=utcOf(s),dow=(new Date(ms).getUTCDay()+6)%7,mon=ms-dow*86400000;
+  var y=new Date(mon+3*86400000).getUTCFullYear();
+  var j4=Date.UTC(y,0,4),w1=j4-((new Date(j4).getUTCDay()+6)%7)*86400000;
+  return [y,Math.round((mon-w1)/(7*86400000))+1];
+}
+function isoWeekAnchor(y,w){return fmtUTC(isoWeekStartMs(y,w))}
+function repPickLabel(m){
+  if(m==='day'){var d=repDay||today();return d.slice(0,4)+'年'+num(d.slice(5,7))+'月'+num(d.slice(8,10))+'日'}
+  if(m==='week'){var wv=isoWeekNo(repWeek||today());return wv[0]+'年 第'+wv[1]+'周'}
+  if(m==='month'){var mo=repMonth||today().slice(0,7);return mo.slice(0,4)+'年'+num(mo.slice(5,7))+'月'}
+  if(m==='quarter')return (repYear||today().slice(0,4))+'年 第'+repQ+'季度';
+  if(m==='year')return (repYear||today().slice(0,4))+'年';
+  return '';
+}
+/* v9.6 统一周期选择器：顶部年份一键直选，下面按模式给月/周/季/日网格，点选即生效 */
+function openRepPicker(m){
+  var cur=today(),sv=isoWeekNo(repWeek||cur);
+  var sy=sv[0],sm=1,sd=1,sw=sv[1],sq=repQ;
+  if(m==='day'){sy=+((repDay||cur).slice(0,4));sm=+((repDay||cur).slice(5,7));sd=+((repDay||cur).slice(8,10))}
+  else if(m==='week'){sy=sv[0];sw=sv[1]}
+  else if(m==='month'){var mv=repMonth||cur.slice(0,7);sy=+mv.slice(0,4);sm=+mv.slice(5,7)}
+  else if(m==='quarter'||m==='year'){sy=+(repYear||cur.slice(0,4))}
+  var mask=document.createElement('div');mask.className='modal';
+  mask.innerHTML='<div class="sheet"><h3>选择'+({day:'日报日期',week:'周报周次',month:'月报月份',quarter:'季度',year:'年份'}[m]||'周期')+'</h3><div id="rpBody"></div></div>';
+  document.body.appendChild(mask);
+  function close(){mask.remove()}
+  mask.onclick=function(e){if(e.target===mask)close()};
+  function apply(){
+    if(m==='day')repDay=sy+'-'+pad(sm)+'-'+pad(sd);
+    else if(m==='week')repWeek=isoWeekAnchor(sy,sw);
+    else if(m==='month')repMonth=sy+'-'+pad(sm);
+    else if(m==='quarter'){repYear=String(sy);repQ=sq}
+    else if(m==='year')repYear=String(sy);
+    close();renderStats();
+  }
+  function paint(){
+    var years=[];for(var y=2015;y<=2035;y++)years.push(y);
+    var h='<div class="rpYears">'+years.map(function(y){
+      return '<button class="chip'+(y===sy?' on':'')+'" data-y="'+y+'">'+y+'</button>';
+    }).join('')+'</div>';
+    if(m==='day'){
+      var maxD=new Date(sy,sm,0).getDate();if(sd>maxD)sd=maxD;
+      h+='<div class="rpLabel">选月份</div><div class="rpGrid">'+Array.apply(null,{length:12}).map(function(_,i){
+        var mo=i+1;return '<button class="rpCell'+(mo===sm?' on':'')+'" data-m="'+mo+'">'+mo+'月</button>';
+      }).join('')+'</div>';
+      var lead=(new Date(sy,sm-1,1).getDay()+6)%7;
+      h+='<div class="rpLabel">'+sy+'年'+sm+'月 · 选日期</div><div class="rpHead"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="rpDays">';
+      for(var b=0;b<lead;b++)h+='<span class="rpDay blank"></span>';
+      for(var d=1;d<=maxD;d++)h+='<button class="rpDay'+(d===sd?' on':'')+'" data-d="'+d+'">'+d+'</button>';
+      h+='</div>';
+    }else if(m==='week'){
+      h+='<div class="rpLabel">'+sy+'年 · 选周次（周一至周日）</div><div class="rpWeeks">';
+      var nw=isoWeeksInYear(sy);
+      for(var w=1;w<=nw;w++){
+        var s=isoWeekAnchor(sy,w),e=fmtUTC(isoWeekStartMs(sy,w)+6*86400000);
+        h+='<button class="rpCell'+(w===sw?' on':'')+'" data-w="'+w+'">第'+w+'周<small>'+s.slice(5).replace('-','/')+'-'+e.slice(5).replace('-','/')+'</small></button>';
+      }
+      h+='</div>';
+    }else if(m==='month'){
+      h+='<div class="rpLabel">'+sy+'年 · 选月份</div><div class="rpGrid">'+Array.apply(null,{length:12}).map(function(_,i){
+        var mo=i+1;return '<button class="rpCell'+(mo===sm?' on':'')+'" data-m="'+mo+'">'+mo+'月</button>';
+      }).join('')+'</div>';
+    }else if(m==='quarter'){
+      h+='<div class="rpLabel">'+sy+'年 · 选季度</div><div class="rpGrid">'+[1,2,3,4].map(function(q){
+        var s=sy+'-'+pad((q-1)*3+1)+'-01',last=new Date(sy,q*3,0);
+        var e=sy+'-'+pad(q*3)+'-'+pad(last.getDate());
+        return '<button class="rpCell'+(q===sq?' on':'')+'" data-q="'+q+'">第'+q+'季度<small>'+s.slice(5).replace('-','/')+'-'+e.slice(5).replace('-','/')+'</small></button>';
+      }).join('')+'</div>';
+    }else if(m==='year'){
+      h+='<div class="hint" style="margin:4px 0">点上方年份即可切换年报。</div>';
+    }
+    h+='<div class="row" style="margin-top:12px"><button class="btn" id="rpNow" style="flex:1">回到'+({day:'今天',week:'本周',month:'本月',quarter:'本季',year:'本年'}[m]||'当前')+'</button><button class="btn" id="rpClose" style="flex:1">取消</button></div>';
+    $('rpBody').innerHTML=h;
+    var yr=$('rpBody').querySelector('[data-y].on');
+    if(yr){var row=yr.parentNode;row.scrollLeft=yr.offsetLeft-row.clientWidth/2+yr.offsetWidth/2}
+    Array.prototype.forEach.call($('rpBody').querySelectorAll('[data-y]'),function(o){
+      o.onclick=function(){sy=+o.getAttribute('data-y');if(m==='year')apply();else paint()};
+    });
+    Array.prototype.forEach.call($('rpBody').querySelectorAll('[data-m]'),function(o){
+      o.onclick=function(){sm=+o.getAttribute('data-m');if(m==='month')apply();else paint()};
+    });
+    Array.prototype.forEach.call($('rpBody').querySelectorAll('[data-d]'),function(o){
+      o.onclick=function(){sd=+o.getAttribute('data-d');apply()};
+    });
+    Array.prototype.forEach.call($('rpBody').querySelectorAll('[data-w]'),function(o){
+      o.onclick=function(){sw=+o.getAttribute('data-w');apply()};
+    });
+    Array.prototype.forEach.call($('rpBody').querySelectorAll('[data-q]'),function(o){
+      o.onclick=function(){sq=+o.getAttribute('data-q');apply()};
+    });
+    $('rpNow').onclick=function(){
+      var t=today(),tw=isoWeekNo(t);
+      repDay=t;repWeek=isoWeekAnchor(tw[0],tw[1]);repMonth=t.slice(0,7);repYear=t.slice(0,4);repQ=quarterOf(t);
+      close();renderStats();
+    };
+    $('rpClose').onclick=close;
+  }
+  paint();
+}
 function renderRepInputs(){
   var m=reportMode,h='';
-  if(m==='day')h='<input type="date" id="repDay" value="'+(repDay||today())+'">';
-  if(m==='week')h='<input type="date" id="repWeek" value="'+(repWeek||today())+'">';
-  if(m==='month')h='<input type="month" id="repMonth" value="'+(repMonth||today().slice(0,7))+'">';
-  if(m==='quarter')h='<input type="number" id="repYear" min="2000" max="2100" value="'+(repYear||today().slice(0,4))+'" placeholder="年">'+
-    '<select id="repQ">'+[1,2,3,4].map(function(q){return '<option value="'+q+'"'+(repQ===q?' selected':'')+'>'+q+'季度</option>'}).join('')+'</select>';
-  if(m==='year')h='<input type="number" id="repYear" min="2000" max="2100" value="'+(repYear||today().slice(0,4))+'" placeholder="年">';
+  if(m==='day'||m==='week'||m==='month'||m==='quarter'||m==='year')
+    h='<button class="repPickBtn" id="repPickBtn">'+repPickLabel(m)+'<span class="rp-arrow">▾</span></button>';
   if(m==='custom')h='<input type="date" id="repFrom" value="'+(reportFrom||statV().config.realStart||today())+'"><input type="date" id="repTo" value="'+(reportTo||today())+'">';
   $('repInputs').innerHTML=h;
-  Array.prototype.forEach.call($('repInputs').querySelectorAll('input,select'),function(el){
-    var ev=el.tagName==='SELECT'||el.type==='date'||el.type==='month'?'change':'input';
-    el.addEventListener(ev,function(){
-      if(el.id==='repDay')repDay=el.value;
-      if(el.id==='repWeek')repWeek=el.value;
-      if(el.id==='repMonth')repMonth=el.value;
-      if(el.id==='repYear')repYear=el.value;
-      if(el.id==='repQ')repQ=num(el.value);
+  var pb=$('repPickBtn');if(pb)pb.onclick=function(){openRepPicker(m)};
+  Array.prototype.forEach.call($('repInputs').querySelectorAll('input'),function(el){
+    el.addEventListener(el.type==='date'?'change':'input',function(){
       if(el.id==='repFrom')reportFrom=el.value;
       if(el.id==='repTo')reportTo=el.value;
       renderStats();
